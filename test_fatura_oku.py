@@ -49,6 +49,7 @@ class FaturaTesti(unittest.TestCase):
     def test_tevkifat_odenecek_tutardan_duser(self):
         f = oku("gelen-tevkifat.pdf")
         self.assertEqual((f["kdv"], f["odenecek"], f["uyari"]), (2000, 10600, []))
+        self.assertEqual((f["tevkifat"], oku("gelen-karisik.pdf")["tevkifat"]), (1400, 0))
         self.satir_toplami_tutar(f, kesinti=1400)
 
     def test_e_arsiv_duzenleri(self):

@@ -14,6 +14,7 @@ Kime mal sattığını, kimden mal aldığını, kime para verdiğini ve kimin k
 - **Kişiler:** Her kişiyle yapılan bütün alışveriş, ödemeler ve kalan borç tek kartta durur.
 - **Mallar:** Kendi mal kodunu yazabilirsin. Elde kalan miktar kendiliğinden hesaplanır, işte kullanılan mal ayrıca düşülür.
 - **Hesap dökümü:** Bir kişiyle bütün alışveriş ve ödemeler, firma başlığıyla yazdırılır ya da PDF yapılır.
+- **KDV özeti:** Seçilen ayın hesaplanan KDV'si (satışlardan) ve indirilecek KDV'si (alışlardan) Özet sayfasının en üstünde, son 6 ayı tabloda durur. Satışta tevkif edilen KDV hesaplanandan düşülür. Önceki aylardan devreden KDV katılmaz.
 - **Özet:** Son 6 ayın para giriş ve çıkışı grafikte görünür, uzun süren alacaklar ayrıca yazılır.
 - **Hesabım:** Birden çok hesap ve şirket açılabilir. Her şirketin kişileri, malları ve borçları ayrı dosyada durur. Hesaplarda şifre yoktur.
 - **Hızlı arama (Ctrl+K):** Kişi, mal ve fatura numarası tek kutudan bulunur.

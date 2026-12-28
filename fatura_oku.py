@@ -497,7 +497,7 @@ def _tablo(hucreler, dik, yatay, onceki):
 def _toplamlar(hucreler):
     al = lambda kalip: [sayi(d) for _, d in _degerler(hucreler, re.compile(kalip), PARA)]
     t = {"dahil": al(r"vergiler dahil|genel toplam|kdv dahil toplam"), "odenecek": al(r"odenecek (?:toplam )?(?:tutar|miktar)?")}
-    kdv = diger = kesinti = 0.0
+    kdv = diger = kesinti = tevkifat = 0.0
     kdv_var = False
     for h in hucreler:
         s = h.sade
@@ -521,10 +521,11 @@ def _toplamlar(hucreler):
             kdv, kdv_var = kdv + deger, True
         elif kesinti_mi:
             kesinti += deger
+            tevkifat += deger if "tevkifat" in s else 0
         else:
             diger += deger
     return {"dahil": t["dahil"][-1] if t["dahil"] else None, "odenecek": t["odenecek"][-1] if t["odenecek"] else None,
-            "kdv": round(kdv, 2) if kdv_var else None, "diger": round(diger, 2), "kesinti": round(kesinti, 2)}
+            "kdv": round(kdv, 2) if kdv_var else None, "diger": round(diger, 2), "kesinti": round(kesinti, 2), "tevkifat": round(tevkifat, 2)}
 
 
 # ---------- Ortak sonuç ----------
@@ -574,7 +575,7 @@ def _sonuc(f, satirlar, t):
             s["kdv"] = oran
         mali_duzenle(s)
         s.pop("tutar")
-    f.update(satirlar=satirlar, kdv=round(kdv, 2), odenecek=round(odenecek, 2))
+    f.update(satirlar=satirlar, kdv=round(kdv, 2), tevkifat=round(min(t["tevkifat"], kdv), 2), odenecek=round(odenecek, 2))
     if any("soru" in s for s in satirlar):
         uyari.append("Gram hesabını kontrol et.")
     if f["odenecek"] <= 0:
@@ -698,6 +699,7 @@ def xml_oku(icerik):
         t = {"dahil": para(fatura, "LegalMonetaryTotal/TaxInclusiveAmount"), "odenecek": para(fatura, "LegalMonetaryTotal/PayableAmount"), "kdv": round(kdv, 2),
              "diger": round(sum(para(x, "TaxAmount") for x in vergiler) - kdv, 2), "iskonto": para(fatura, "LegalMonetaryTotal/AllowanceTotalAmount"),
              "kesinti": round(sum(para(x, "TaxAmount") for x in fatura.findall("WithholdingTaxTotal")), 2)}
+        t["tevkifat"] = t["kesinti"]
     except ValueError:
         raise OkunamayanFatura("XML dosyasındaki tutarlar okunamadı.") from None
     return [_sonuc({"no": yaz(fatura, "ID"), "ettn": yaz(fatura, "UUID").lower(), "tarih": yaz(fatura, "IssueDate")[:10],

@@ -57,6 +57,7 @@ main{overflow-y:auto;padding:18px 22px 36px}
 .kutu.bos{text-align:center;padding:26px 14px}.kutu.bos>h3{border:0;font-size:17px;padding:0}.kutu.bos p{margin-inline:auto}.kutu.bos .sag{justify-content:center}
 .iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}.iki.genis{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:stretch}
 .ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}.ozet div{background:var(--bg);border:1px solid var(--line);border-radius:7px;box-shadow:var(--golge);padding:11px 14px;font-size:13px;color:var(--soft)}.ozet b{display:block;margin-top:2px;font-size:20px;font-weight:600;line-height:1.3;color:var(--ink)}.ozet b.art{color:var(--art)}.ozet b.eksi{color:var(--eksi)}
+.ozet small{display:block;font-size:12.5px}.ozet.kdv{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.ozet.kdv b{font-size:27px}.ozet.az b{font-size:16px}.kdvbas label{display:flex;align-items:center;gap:8px}.kdvbas select{width:auto}h3.ara{margin:4px 0 10px}
 .soft{color:var(--soft)}.kucuk{font-size:12.5px}.art{color:var(--art)}.eksi{color:var(--eksi)}
 .suz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .tasi{overflow-x:auto}
@@ -137,7 +138,7 @@ function oku(m) {
 const yaz = n => n == null || n === '' ? '' : String(n).replace('.', ',');
 
 /* ---------- Veri ---------- */
-const SURUM = '4.0';
+const SURUM = '4.1';
 const TUR = {alis: 'Mal aldım', satis: 'Mal sattım', verdim: 'Para verdim', aldim: 'Para aldım', kullanim: 'Kullandım'};
 const YONTEM = ['Nakit', 'Banka', 'Çek', 'Kredi kartı'];
 const BIRIM = ['adet', 'gram', 'kg', 'ton', 'metre', 'cm', 'm²', 'm³', 'litre', 'ml', 'paket', 'kutu', 'koli', 'torba', 'palet', 'çift', 'set', 'düzine', 'top', 'saat', 'gün', 'ay', 'yıl', 'kWh', 'iş'];
@@ -315,6 +316,35 @@ function paraAkisi(l) {
   for (const i of l) { if (i.tur === 'aldim') giris += toplam(i); if (i.tur === 'satis') giris += kurusla(i.odenen || 0); if (i.tur === 'verdim') cikis += toplam(i); if (i.tur === 'alis') cikis += kurusla(i.odenen || 0); }
   return {giris, cikis};
 }
+/* Hesaplanan KDV satışlardan, indirilecek KDV alışlardan gelir. Satışta alıcının tevkif ettiği KDV'yi alıcı yatırır, bu yüzden hesaplanandan düşülür. */
+function kdvOzeti(ay) {
+  const o = {hesaplanan: 0, indirilecek: 0, alisTevkifat: 0, belirsiz: []};
+  for (const i of islemler()) {
+    if (!i.tarih.startsWith(ay) || !(i.tur in {alis: 1, satis: 1})) continue;
+    const t = tutarlar(i), tevkifat = kurusla(i.tevkifat || 0);
+    if (i.tur === 'alis') { o.indirilecek += t.kdv; o.alisTevkifat += tevkifat; }
+    else { o.hesaplanan += t.kdv - tevkifat; if (tevkifatEksik(i)) o.belirsiz.push(i); }
+  }
+  return {...o, fark: o.hesaplanan - o.indirilecek};
+}
+/* Tevkifat ayrıca sorulmadan önce yazılmış faturalar: kesinti var ama türü bilinmiyor */
+const kesintili = i => { const t = tutarlar(i); return i.odenecek != null && t.kdv > 0 && t.odenecek - t.toplam <= -100; };
+const tevkifatEksik = i => i.tevkifat == null && kesintili(i);
+const ayAdi = ay => new Date(ay + '-01T00:00').toLocaleDateString('tr-TR', {month: 'long', year: 'numeric'});
+function sonAylar(n) { const d = new Date(); return Array.from({length: n}, (_, k) => { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; }); }
+const farkYazi = f => f > 0 ? 'Ödenecek' : f < 0 ? 'Devreden' : '';
+function kdvBolumu() {
+  const son = sonAylar(6), aylar = [...new Set([...son, ...islemler().filter(i => i.tur in {alis: 1, satis: 1}).map(i => i.tarih.slice(0, 7))])].sort().reverse();
+  const ay = aylar.includes(suz.kdvAy) ? suz.kdvAy : son[0], o = kdvOzeti(ay);
+  return {
+    ust: `<div class="bas kdvbas"><h3>KDV durumu</h3><label>Ay <select id="s-kdvAy" data-suz="kdvAy">${aylar.map(a => `<option value="${a}"${a === ay ? ' selected' : ''}>${ayAdi(a)}</option>`).join('')}</select></label></div>
+      <div class="ozet kdv"><div>Hesaplanan KDV<b>${TL(o.hesaplanan)}</b><small>Sattıklarından</small></div><div>İndirilecek KDV<b>${TL(o.indirilecek)}</b><small>Aldıklarından</small></div><div>${o.fark > 0 ? 'Ödenecek KDV' : o.fark < 0 ? 'Sonraki aya devreden KDV' : 'Aradaki fark'}<b>${TL(Math.abs(o.fark))}</b><small>${o.fark < 0 ? 'İndirilecek, hesaplanandan fazla' : 'Hesaplanandan indirilecek çıkınca kalan'}</small></div></div>
+      ${o.alisTevkifat ? `<p class="soft">${ayAdi(ay)} alışlarında ${TL(o.alisTevkifat)} KDV tevkifatı var. Bunu satıcıya değil, ayrıca devlete sen ödersin.</p>` : ''}
+      ${o.belirsiz.length ? `<div class="not"><span>Bu satışlarda kesinti var ama KDV tevkifatı mı belli değil, KDV'nin tamamı sayıldı. Açıp tevkifatı yaz: ${o.belirsiz.slice(0, 5).map(i => `<button class="bag" data-duzenle="${esc(i.id)}">${esc(i.fatura?.no || tarihYaz(i.tarih))}</button>`).join(', ')}</span></div>` : ''}`,
+    tablo: tablo([['Ay'], ['Hesaplanan', 1], ['İndirilecek', 1], ['Fark', 1], ['']], son.map(a => { const x = kdvOzeti(a); return [ayAdi(a), TL(x.hesaplanan), TL(x.indirilecek), `<b>${TL(Math.abs(x.fark))}</b>`, farkYazi(x.fark)]; }))
+      + '<p class="soft kucuk">Programa yazdığın bütün alış ve satışlardan hesaplanır. Önceki aylardan devreden KDV katılmaz. Beyannamedeki kesin tutarı mali müşavirin belirler.</p>'
+  };
+}
 const stokDegeri = l => l.reduce((t, x) => t + (x.m.takip !== false && x.kalan > 0 && x.alisFiyat ? kurusla(x.kalan * x.alisFiyat) : 0), 0);
 
 const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
@@ -333,7 +363,7 @@ const EKRAN = {
     const {cari, mal} = hesapla(), k = [...cari.values()], ay = bugun().slice(0, 7), bk = islemler().filter(i => i.tarih.startsWith(ay)), pr = paraAkisi(bk);
     if (!k.length && !veri.stoklar.size) return bosluk('Defter boş', 'Yukarıdaki düğmelerden biriyle ilk işlemi yaz. Kişi ve mal listede yoksa adını yazman yeterli, kartı kendiliğinden açılır. Faturan varsa PDF dosyasını yüklemen yeterli.', '<div class="sag"><button class="ana" data-is="faturaSec">Fatura yükle</button><button data-git="firmam">Sektörünü seç</button><button data-is="ornek">Örnek kayıtlarla dene</button></div>');
     const al = k.filter(x => x.bakiye > 0).sort((a, b) => b.bakiye - a.bakiye), ver = k.filter(x => x.bakiye < 0).sort((a, b) => a.bakiye - b.bakiye);
-    const top = l => Math.abs(l.reduce((a, x) => a + x.bakiye, 0));
+    const kdv = kdvBolumu(), top = l => Math.abs(l.reduce((a, x) => a + x.bakiye, 0));
     const gecen = t => { const n = Math.round((new Date(bugun()) - new Date(t)) / 864e5); return !t ? '' : n <= 0 ? 'Bugün' : n === 1 ? 'Dün' : `${n} gün önce`; };
     const eksik = [...mal.values()].filter(x => x.m.takip !== false && x.kalan < 0), bekleyen = al.filter(x => x.son && new Date(bugun()) - new Date(x.son) >= 30 * 864e5);
     const dikkat = [...bekleyen.slice(0, 4).map(x => `${kisiBag(x.c.id)} sana ${TL(x.bakiye)} borçlu.<br><span class="soft kucuk">Son işlem ${gecen(x.son).toLocaleLowerCase('tr')}.</span>`), ...eksik.slice(0, 4).map(x => `${malBag(x.m.id)} eksiye düştü: ${say(x.kalan)} ${esc(x.m.birim)}.<br><span class="soft kucuk">Bir alış yazılmamış olabilir.</span>`)];
@@ -341,9 +371,12 @@ const EKRAN = {
     const ornek = TABLO.some(t => [...veri[t].values()].some(x => x.ornek));
     return `${ornek ? '<div class="not bas"><span>Defterde uydurma örnek kayıtlar var.</span><button data-is="ornekSil">Örnekleri sil</button></div>' : ''}
       <div class="bas"><h2>Özet</h2></div>
-      <div class="ozet"><div>Bana olan borçlar<b class="art">${TL(top(al))}</b></div><div>Benim borçlarım<b class="eksi">${TL(top(ver))}</b></div><div>Eldeki malın değeri<b>${TL(stokDegeri([...mal.values()]))}</b></div><div>Bu ay verdiğim para<b>${TL(pr.cikis)}</b></div><div>Bu ay aldığım para<b>${TL(pr.giris)}</b></div></div>
-      <div class="iki genis">${kutu('Son 6 ayda para giriş ve çıkışı', paraGrafik())}${kutu('Dikkat edilecekler', dikkat.length ? `<ul class="dikkat">${dikkat.map(d => `<li>${d}</li>`).join('')}</ul>` : '<p class="soft">Bekleyen bir şey yok. 30 günden uzun süren alacaklar ve eksiye düşen mallar burada görünür.</p>')}</div>
+      ${kdv.ust}
+      <div class="iki genis">${kutu('Son 6 ayın KDV\'si', kdv.tablo)}${kutu('Dikkat edilecekler', dikkat.length ? `<ul class="dikkat">${dikkat.map(d => `<li>${d}</li>`).join('')}</ul>` : '<p class="soft">Bekleyen bir şey yok. 30 günden uzun süren alacaklar ve eksiye düşen mallar burada görünür.</p>')}</div>
+      <h3 class="ara">Borçlar, mallar ve para</h3>
+      <div class="ozet az"><div>Bana olan borçlar<b class="art">${TL(top(al))}</b></div><div>Benim borçlarım<b class="eksi">${TL(top(ver))}</b></div><div>Eldeki malın değeri<b>${TL(stokDegeri([...mal.values()]))}</b></div><div>Bu ay verdiğim para<b>${TL(pr.cikis)}</b></div><div>Bu ay aldığım para<b>${TL(pr.giris)}</b></div></div>
       <div class="iki">${yan('Bana borçlu olanlar', al, 'Sana borcu olan kimse yok.')}${yan('Benim borçlu olduklarım', ver, 'Kimseye borcun yok.')}</div>
+      ${kutu('Son 6 ayda para giriş ve çıkışı', paraGrafik())}
       ${kutu('Son işlemler', veri.islemler.size ? hareketTablo(islemler().reverse().slice(0, 10).map(i => ({i}))) : '<p class="soft">Henüz işlem yok.</p>')}`;
   },
   kisiler() {
@@ -471,7 +504,7 @@ const EKRAN = {
     return `<div class="bas"><h2>Nasıl kullanılır</h2></div><p>Her işlem için üstteki dört düğmeden birine bas ya da klavyeden F1, F2, F3, F4 tuşlarını kullan. Borcu, kalanı ve eldeki malı program hesaplar.</p>
       <div class="iki">${m.map(([b, y]) => kutu(b, `<p>${y}</p>`)).join('')}</div>
       ${kutu('Fatura yükle', '<div class="ic"><p>İnternetten indirdiğin e-Arşiv ya da e-Fatura PDF\'ini "Fatura yükle" sayfasına bırak. Faturayı sen kestiysen satış, sana kesildiyse alış olarak yazılır. Mallar birimiyle birlikte eldeki mala eklenir ya da düşülür.</p><p>Fatura borcu gösterir, parasının ödenip ödenmediğini göstermez. Ödendiyse "Parası ödendi" kutusunu işaretle.</p></div>')}
-      ${kutu('KDV ve stopaj', '<div class="ic"><p><b>KDV hariç fiyat:</b> Faturadaki KDV eklenmemiş fiyattır. Oranı seçersen program KDV\'yi kendisi ekler. Elindeki fiyat KDV dahilse "KDV dahil" seçeneğini kullan.</p><p><b>Stopaj:</b> Ödemeyi yapanın, karşı taraf adına devlete yatırmak için kestiği vergidir. Karşı tarafa ödenecek para o kadar azalır. KDV hariç tutardan hesaplanır. Normal mal alım satımında çoğu zaman yoktur; yıllara yayılan inşaat işlerinde ve iş yeri kirasında görülür. Emin değilsen boş bırak ve mali müşavirine sor.</p></div>')}
+      ${kutu('KDV ve stopaj', '<div class="ic"><p><b>KDV hariç fiyat:</b> Faturadaki KDV eklenmemiş fiyattır. Oranı seçersen program KDV\'yi kendisi ekler. Elindeki fiyat KDV dahilse "KDV dahil" seçeneğini kullan.</p><p><b>Stopaj:</b> Ödemeyi yapanın, karşı taraf adına devlete yatırmak için kestiği vergidir. Karşı tarafa ödenecek para o kadar azalır. KDV hariç tutardan hesaplanır. Normal mal alım satımında çoğu zaman yoktur; yıllara yayılan inşaat işlerinde ve iş yeri kirasında görülür. Emin değilsen boş bırak ve mali müşavirine sor.</p><p><b>Hesaplanan KDV:</b> Sattığın malların KDV\'sidir. <b>İndirilecek KDV:</b> Aldığın malların KDV\'sidir. Hesaplanan fazlaysa aradaki farkı devlete ödersin, indirilecek fazlaysa fark sonraki aya kalır.</p></div>')}
       ${kutu('Sık sorulanlar', `<div class="ic">${s.map(([b, y]) => `<p><b>${b}</b><br>${y}</p>`).join('')}</div>`)}
       ${kutu('Mali müşavirin sorarsa', '<p>"Bana borçlu olanlar" muhasebede 120 Alıcılar, "Benim borçlu olduklarım" 320 Satıcılar hesabına karşılık gelir.</p>')}`;
   }
@@ -538,7 +571,7 @@ function faturaPen(g) {
   const f = g.f, {yon, neden} = faturaDurum(g), t = yon === 'satis' ? f.alan : f.kesen, c = faturaKisi(t), tl = f.doviz === 'TRY';
   const ad = c?.ad || (cariBul(t.ad) ? `${t.ad} (${t.vkn})` : t.ad);
   return {tip: 'fis', tur: yon, id: yeniId(), yeni: true, gelen: g.id, neden, tarih: f.tarih, cari: ad, vkn: kisiNo(t), kdv: '0', dahil: '0', stopaj: '', tutar: '', yontem: 'Banka', not: f.iade ? 'İade faturası' : '',
-    faturaNo: f.no, fatura: faturaKimlik(f), kdvTutar: tl ? yaz(f.kdv) : '', odenecek: tl ? yaz(f.odenecek) : '', odenen: g.odendi && tl ? yaz(f.odenecek) : '',
+    faturaNo: f.no, fatura: faturaKimlik(f), kdvTutar: tl ? yaz(f.kdv) : '', odenecek: tl ? yaz(f.odenecek) : '', tevkifat: tl ? yaz(f.tevkifat) : '', tevkifatSor: f.tevkifat > 0, odenen: g.odendi && tl ? yaz(f.odenecek) : '',
     satirlar: f.satirlar.length ? f.satirlar.map(s => { const x = faturaMal(s); return {mal: x.m ? stokEtiket(x.m) : s.ad, miktar: yaz(x.miktar), birim: x.m?.birim || s.birim, fiyat: tl ? yaz(x.fiyat) : '', kdv: s.kdv, takip: s.takip, faturaAd: s.ad}; }) : [bosSatir()]};
 }
 async function faturaYukle(dosyalar) {
@@ -599,7 +632,7 @@ const bosSatir = () => ({mal: '', miktar: '', birim: sektor().birim, fiyat: ''})
 function fisAc(tur, kisiId) { pen = {tip: 'fis', tur, id: yeniId(), yeni: true, tarih: bugun(), cari: kisiId ? cariAd(kisiId) : '', kdv: '20', dahil: '0', stopaj: '', satirlar: [bosSatir()], odenen: '', tutar: '', yontem: 'Nakit', not: '', faturaNo: ''}; penCiz(); }
 function fisDuzenle(id) {
   const i = veri.islemler.get(id); if (!i) return;
-  pen = {tip: 'fis', tur: i.tur, id, tarih: i.tarih, cari: cariAd(i.cariId), kdv: String(i.kdv || 0), dahil: i.dahil ? '1' : '0', stopaj: yaz(i.stopaj || ''), odenen: yaz(i.odenen || ''), tutar: yaz(i.tutar), yontem: i.yontem || 'Nakit', not: i.not || '', faturaNo: i.fatura?.no || '', fatura: i.fatura, kdvTutar: yaz(i.kdvTutar), odenecek: yaz(i.odenecek),
+  pen = {tip: 'fis', tur: i.tur, id, tarih: i.tarih, cari: cariAd(i.cariId), kdv: String(i.kdv || 0), dahil: i.dahil ? '1' : '0', stopaj: yaz(i.stopaj || ''), odenen: yaz(i.odenen || ''), tutar: yaz(i.tutar), yontem: i.yontem || 'Nakit', not: i.not || '', faturaNo: i.fatura?.no || '', fatura: i.fatura, kdvTutar: yaz(i.kdvTutar), odenecek: yaz(i.odenecek), tevkifat: yaz(i.tevkifat ?? ''), tevkifatSor: i.tevkifat > 0 || kesintili(i),
     satirlar: (i.satirlar || []).map(s => ({mal: stok(s.stokId) ? stokEtiket(stok(s.stokId)) : '', miktar: yaz(s.miktar), birim: stok(s.stokId)?.birim || 'adet', fiyat: yaz(s.fiyat), kdv: s.kdv}))};
   penCiz();
 }
@@ -614,7 +647,7 @@ const PEN = {
     return `${f.neden?.length ? `<div class="not" style="margin:0"><b>Kaydetmeden önce bak:</b><br>${f.neden.map(esc).join('<br>')}</div>` : ''}<datalist id="dl-kisi">${[...veri.cariler.values()].map(c => `<option value="${esc(c.ad)}">`).join('')}</datalist><datalist id="dl-mal">${[...veri.stoklar.values()].map(m => `<option value="${esc(stokEtiket(m))}">`).join('')}</datalist>
       <div class="alan">${kim ? `<label>${kim}<input id="f-cari" data-a="cari" list="dl-kisi" autocomplete="off" value="${esc(f.cari)}" placeholder="Ad yaz ya da listeden seç"></label>` : ''}<label>Tarih<input type="date" id="f-tarih" data-a="tarih" value="${esc(f.tarih)}"></label></div><div class="ipucu" id="ip-cari"></div>
       ${mallar ? `<div id="satirlar">${f.satirlar.map((s, n) => `<div class="satir" data-n="${n}"><label>Mal<input id="f-mal${n}" data-a="mal" list="dl-mal" autocomplete="off" value="${esc(s.mal)}" placeholder="Ad ya da kod"></label><label>Miktar<input id="f-miktar${n}" data-a="miktar" inputmode="decimal" autocomplete="off" value="${esc(s.miktar)}"></label><label>Birim<select id="f-birim${n}" data-a="birim">${secenek(BIRIM, s.birim)}</select></label>${f.tur === 'kullanim' ? '<span></span>' : `<label><span data-fiyat>KDV hariç fiyat</span><input id="f-fiyat${n}" data-a="fiyat" inputmode="decimal" autocomplete="off" value="${esc(s.fiyat)}"></label>`}<button type="button" data-is="satirSil" data-id="${n}" aria-label="Satırı sil"${f.satirlar.length < 2 ? ' disabled' : ''}>×</button><div class="ipucu" id="ip-mal${n}"></div></div>`).join('')}<div><button type="button" data-is="satirEkle">Başka mal ekle</button></div></div>` : ''}
-      ${sabit ? `<div class="alan"><label>KDV tutarı (TL)<input id="f-kdvTutar" data-a="kdvTutar" inputmode="decimal" autocomplete="off" value="${esc(f.kdvTutar)}"></label><label>Faturada ödenecek tutar (TL)<input id="f-odenecek" data-a="odenecek" inputmode="decimal" autocomplete="off" value="${esc(f.odenecek)}"></label><label>${alis ? 'Hemen ödediğin' : 'Hemen aldığın'} para<input id="f-odenen" data-a="odenen" inputmode="decimal" autocomplete="off" value="${esc(f.odenen)}" placeholder="Veresiyeyse boş"></label></div>` : ''}
+      ${sabit ? `<div class="alan"><label>KDV tutarı (TL)<input id="f-kdvTutar" data-a="kdvTutar" inputmode="decimal" autocomplete="off" value="${esc(f.kdvTutar)}"></label><label>Faturada ödenecek tutar (TL)<input id="f-odenecek" data-a="odenecek" inputmode="decimal" autocomplete="off" value="${esc(f.odenecek)}"></label>${f.tevkifatSor ? `<label>KDV tevkifatı (TL)<input id="f-tevkifat" data-a="tevkifat" inputmode="decimal" autocomplete="off" value="${esc(f.tevkifat)}" placeholder="Kesinti stopajsa 0 yaz"></label>` : ''}<label>${alis ? 'Hemen ödediğin' : 'Hemen aldığın'} para<input id="f-odenen" data-a="odenen" inputmode="decimal" autocomplete="off" value="${esc(f.odenen)}" placeholder="Veresiyeyse boş"></label></div>` : ''}
       ${mallar && f.tur !== 'kullanim' && !sabit ? `<div class="alan"><label>Yazdığın fiyat<select id="f-dahil" data-a="dahil">${[['0', 'KDV hariç'], ['1', 'KDV dahil']].map(([d, y]) => `<option value="${d}"${d === f.dahil ? ' selected' : ''}>${y}</option>`).join('')}</select></label><label>KDV oranı<select id="f-kdv" data-a="kdv">${[['0', 'KDV yok'], ['1', '%1'], ['10', '%10'], ['20', '%20']].map(([d, y]) => `<option value="${d}"${d === f.kdv ? ' selected' : ''}>${y}</option>`).join('')}</select></label><label>Stopaj oranı (%)<input id="f-stopaj" data-a="stopaj" inputmode="decimal" autocomplete="off" value="${esc(f.stopaj)}" placeholder="Yoksa boş bırak"></label><label>${alis ? 'Hemen ödediğin' : 'Hemen aldığın'} para<input id="f-odenen" data-a="odenen" inputmode="decimal" autocomplete="off" value="${esc(f.odenen)}" placeholder="Veresiyeyse boş"></label></div>` : ''}
       ${mallar ? '' : `<label>Tutar (TL)<input id="f-tutar" data-a="tutar" inputmode="decimal" autocomplete="off" value="${esc(f.tutar)}"></label>`}
       <div class="alan">${f.tur === 'kullanim' ? '' : `<label>Ödeme şekli<select id="f-yontem" data-a="yontem">${secenek(YONTEM, f.yontem)}</select></label>`}${mallar && f.tur !== 'kullanim' ? `<label>Fatura no<input id="f-faturaNo" data-a="faturaNo" autocomplete="off" value="${esc(f.faturaNo)}" placeholder="Yoksa boş bırak"></label>` : ''}<label>Not<input id="f-not" data-a="not" value="${esc(f.not)}" placeholder="Teslim yeri, çek vadesi"></label></div>
@@ -731,7 +764,9 @@ function hazirla(p = pen) {
         }
         return {stokId: m.id, miktar, fiyat, ...(s.kdv != null ? {kdv: s.kdv} : {})};
       });
-      if (p.gelen || p.odenecek) { i.kdvTutar = sayiAl(p.kdvTutar, 'KDV tutarı', 'f-kdvTutar', {bos: true, sifir: true}); i.odenecek = sayiAl(p.odenecek, 'Ödenecek tutar', 'f-odenecek'); i.odenen = sayiAl(p.odenen, 'Hemen ödenen para', 'f-odenen', {bos: true, sifir: true}); }
+      if (p.gelen || p.odenecek) { i.kdvTutar = sayiAl(p.kdvTutar, 'KDV tutarı', 'f-kdvTutar', {bos: true, sifir: true}); i.odenecek = sayiAl(p.odenecek, 'Ödenecek tutar', 'f-odenecek');
+        if (String(p.tevkifat ?? '').trim()) { i.tevkifat = sayiAl(p.tevkifat, 'KDV tevkifatı', 'f-tevkifat', {sifir: true}); if (i.tevkifat > i.kdvTutar) throw new Hata('KDV tevkifatı, KDV tutarından büyük olamaz.', 'f-tevkifat'); }
+        i.odenen = sayiAl(p.odenen, 'Hemen ödenen para', 'f-odenen', {bos: true, sifir: true}); }
       else if (p.tur !== 'kullanim') { i.kdv = +p.kdv; i.dahil = p.dahil === '1'; i.stopaj = sayiAl(p.stopaj, 'Stopaj oranı', 'f-stopaj', {bos: true, sifir: true}); if (i.stopaj > 100) throw new Hata('Stopaj oranı 100\'den büyük olamaz.', 'f-stopaj'); i.odenen = sayiAl(p.odenen, 'Hemen ödenen para', 'f-odenen', {bos: true, sifir: true}); }
     }
     const no = (p.faturaNo || '').trim();
@@ -796,7 +831,7 @@ function yedekOku(metin) {
   s.sirket = h.sirket;
   const cid = new Set([...veri.cariler.keys(), ...s.cariler.map(x => x.id)]), sid = new Set([...veri.stoklar.keys(), ...s.stoklar.map(x => x.id)]);
   if (![...s.cariler, ...s.stoklar].every(x => typeof x.ad === 'string' && typeof x.kod === 'string' && n(x.acilis || 0))) throw 0;
-  if (!s.islemler.every(i => TUR[i.tur] && /^\d{4}-\d\d-\d\d$/.test(i.tarih) && (i.tur === 'kullanim' || cid.has(i.cariId)) && n(i.kdv || 0) && n(i.stopaj || 0) && n(i.odenen || 0) && n(i.kdvTutar || 0) && n(i.odenecek || 0) && (i.tur in {verdim: 1, aldim: 1} ? n(i.tutar) : Array.isArray(i.satirlar) && i.satirlar.every(x => sid.has(x.stokId) && n(x.miktar) && n(x.fiyat))))) throw 0;
+  if (!s.islemler.every(i => TUR[i.tur] && /^\d{4}-\d\d-\d\d$/.test(i.tarih) && (i.tur === 'kullanim' || cid.has(i.cariId)) && n(i.kdv || 0) && n(i.stopaj || 0) && n(i.odenen || 0) && n(i.kdvTutar || 0) && n(i.odenecek || 0) && n(i.tevkifat || 0) && (i.tur in {verdim: 1, aldim: 1} ? n(i.tutar) : Array.isArray(i.satirlar) && i.satirlar.every(x => sid.has(x.stokId) && n(x.miktar) && n(x.fiyat))))) throw 0;
   return s;
 }
 document.addEventListener('change', async e => {

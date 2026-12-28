@@ -101,8 +101,9 @@ def denetle(tablo, kayit):
         _gerekli(_sayi(satir.get("fiyat")) and satir["fiyat"] >= 0, "Fiyat geçersiz.")
     fatura = kayit.get("fatura") or {}
     _gerekli(isinstance(fatura, dict) and all(isinstance(d, str) for d in fatura.values()), "Fatura bilgisi okunamadı.")
-    for alan in ("kdv", "odenen", "kdvTutar", "odenecek"):
+    for alan in ("kdv", "odenen", "kdvTutar", "odenecek", "tevkifat"):
         _gerekli(_sayi(kayit.get(alan, 0)) and kayit.get(alan, 0) >= 0, "KDV ya da para tutarı geçersiz.")
+    _gerekli(kayit.get("tevkifat", 0) <= kayit.get("kdvTutar", 0), "KDV tevkifatı, KDV tutarından büyük olamaz.")
     _gerekli(_sayi(kayit.get("stopaj", 0)) and 0 <= kayit.get("stopaj", 0) <= 100, "Stopaj oranı 0 ile 100 arasında olmalı.")
 
 
