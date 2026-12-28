@@ -28,7 +28,7 @@ class DefterTesti(unittest.TestCase):
         self.defter.close()
         self.defter = Defter(self.klasor / "d.db")
         self.addCleanup(self.defter.close)
-        self.assertEqual(self.defter.hepsi(), {"cariler": [KISI], "stoklar": [MAL], "islemler": [ALIS]})
+        self.assertEqual(self.defter.hepsi(), {"cariler": [KISI], "stoklar": [MAL], "islemler": [ALIS], "ayarlar": []})
 
     def test_gecersiz_islem_hicbir_seyi_yazmaz(self):
         for bozuk in ({"tarih": "2026-02-30"}, {"tur": "x"}, {"stopaj": 101}, {"stopaj": "5"}, {"satirlar": []}, {"cariId": "yok000"},
@@ -36,7 +36,18 @@ class DefterTesti(unittest.TestCase):
                       {"satirlar": [{"stokId": "mal001", "miktar": float("nan"), "fiyat": 1}]}):
             with self.subTest(bozuk), self.assertRaises(GecersizKayit):
                 self.defter.yaz(HEPSI[:2] + [("islemler", {**ALIS, **bozuk})])
-            self.assertEqual(self.defter.hepsi(), {"cariler": [], "stoklar": [], "islemler": []})
+            self.assertEqual(self.defter.hepsi(), {"cariler": [], "stoklar": [], "islemler": [], "ayarlar": []})
+
+    def test_ayni_fatura_ikinci_kez_yazilmaz(self):
+        fatura = {"no": "ABC2026000000001", "kesen": "2222222223", "ettn": ""}
+        self.defter.yaz(HEPSI[:2] + [("cariler", {**KISI, "id": "kisi02"}), ("islemler", {**ALIS, "fatura": fatura})])
+        for ayni in (fatura, {**fatura, "no": "abc2026000000001"}, {**fatura, "ettn": "yeni"}, {"no": fatura["no"]}):
+            with self.subTest(ayni), self.assertRaises(GecersizKayit):
+                self.defter.yaz([("islemler", {**ALIS, "id": "islem2", "fatura": ayni})])
+        # Başka satıcı aynı numarayı kullanabilir
+        self.defter.yaz([("islemler", {**ALIS, "id": "islem2", "cariId": "kisi02", "fatura": {**fatura, "kesen": "3333333334"}})])
+        self.defter.yaz([("islemler", {**ALIS, "fatura": fatura, "not": "düzeltildi"})])
+        self.assertEqual(len(self.defter.hepsi()["islemler"]), 2)
 
     def test_islemi_olan_kisi_ve_mal_silinemez(self):
         self.defter.yaz(HEPSI)
@@ -90,6 +101,13 @@ class SunucuTesti(unittest.TestCase):
         self.assertEqual(json.loads(self.iste("GET", "/api/hepsi", **b)[1])["cariler"], [KISI])
         for bozuk in ("[]", "x", '{"koy":[1]}', '{"koy":[["cariler",{}]]}'):
             self.assertEqual(self.iste("POST", "/api/yaz", bozuk, **b)[0], 400, bozuk)
+
+    def test_fatura_okunur_ama_kaydedilmez(self):
+        pdf = (Path(__file__).parent / "ornek-faturalar" / "gelen-karisik.pdf").read_bytes()
+        self.assertEqual(self.iste("POST", "/api/fatura?ad=f.pdf", pdf)[0], 403)
+        durum, govde = self.iste("POST", "/api/fatura?ad=f.pdf", pdf, **{"X-Anahtar": self.sunucu.anahtar})
+        self.assertEqual((durum, json.loads(govde)[0]["no"]), (200, "ISK2026000001250"))
+        self.assertFalse(any(self.defter.hepsi().values()))
 
 
 if __name__ == "__main__":

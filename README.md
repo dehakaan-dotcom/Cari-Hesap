@@ -1,19 +1,36 @@
 # Cari Hesap
 
-Kime mal sattığını, kimden mal aldığını, kime para verdiğini ve kimin kime ne kadar borcu olduğunu gösteren Windows programı. Muhasebe bilmeyen biri de kullanabilsin diye sade Türkçe yazıldı.
+Kime mal sattığını, kimden mal aldığını, kime para verdiğini ve kimin kime ne kadar borcu olduğunu gösteren Windows programı. Muhasebe bilmeyen biri de kullanabilsin diye sade Türkçe yazıldı. Her sektörde kullanılabilir.
 
 ![Özet ekranı](docs/ozet.png)
 
 ## Neler yapar
 
+- **Fatura yükle (F6):** İnternetten indirilen e-Arşiv ve e-Fatura PDF'lerini okur. Kişiyi, malları, KDV'yi ve ödenecek tutarı doldurur, alış mı satış mı olduğunu vergi numarandan anlar.
+- **Aynı fatura iki kez yazılmaz:** Fatura numarasına ve faturayı kesene birlikte bakılır.
+- **Her malın kendi birimi:** Altın gram, kumaş metre, eşya adet olarak sayılır.
+- **Sektör seçimi:** İnşaat, kuyumculuk, market, giyim, oto tamir, üretim ve hizmet için önerilen birim ve düğme adları değişir.
 - **Dört temel işlem:** Mal aldım (F1), Mal sattım (F2), Para verdim (F3), Para aldım (F4). Kaydetmeden önce borcun ne olacağını cümleyle gösterir.
 - **Kişiler:** Her kişiyle yapılan bütün alışveriş, ödemeler ve kalan borç tek kartta durur.
-- **Mallar:** Kendi mal kodunu yazabilirsin. Elde kalan miktar kendiliğinden hesaplanır, şantiyede kullanılan mal ayrıca düşülür.
+- **Mallar:** Kendi mal kodunu yazabilirsin. Elde kalan miktar kendiliğinden hesaplanır, işte kullanılan mal ayrıca düşülür.
 - **Fiyat geçmişi:** Bir malın kimden kaça alındığı, kime kaça satıldığı ve fiyatın nasıl değiştiği görünür.
 - **KDV ve stopaj:** Fiyat KDV hariç ya da dahil yazılabilir. Stopaj isteğe bağlıdır ve KDV hariç tutardan hesaplanır.
 - **Excel ve yedek:** İşlemler, mallar ve kişi dökümü Excel'de açılan CSV dosyasına aktarılır. Her gün kendiliğinden yedek alınır.
 
+![Fatura yükleme](docs/fatura.png)
+
 ![Mal kartı](docs/mal-karti.png)
+
+## Fatura nasıl okunur
+
+1. **Fatura yükle** sayfasına PDF'leri bırak. ZIP ve XML dosyaları da olur.
+2. İlk seferde program "Bu faturada sen hangisisin?" diye sorar. Faturayı sen kestiysen satış, sana kesildiyse alış yazılır.
+3. "Hazır" olanları tek düğmeyle kaydet. "Kontrol et" yazanlarda programın emin olamadığı yer yanında yazar.
+
+- Okunan malların toplamı, KDV ve ödenecek tutar birbirini tutmuyorsa fatura "Hazır" sayılmaz.
+- Fatura borcu gösterir, ödendiğini göstermez. Ödendiyse "Ödendi" kutusunu işaretle.
+- Fotoğraf ya da tarama olan PDF'ler ve döviz faturaları otomatik okunmaz, elle yazılır.
+- Faturalar bilgisayarda okunur, internete gönderilmez.
 
 ## Kurulum
 
@@ -46,19 +63,22 @@ Program kişisel takip içindir. Resmi defter, e-Defter ya da vergi beyannamesi 
 
 ## Geliştirme
 
-Python 3.12 ya da üstü yeterlidir, çalıştırmak için ek kütüphane gerekmez.
+Python 3.12 ya da üstü gerekir. Tek ek kütüphane, PDF okumak için kullanılan pypdfium2'dir.
 
 ```
+pip install -r requirements.txt  PDF kütüphanesini kurar
 python cari_defter.py            programı açar
-python test_cari_defter.py       testleri çalıştırır
+python -m unittest               testleri çalıştırır
 derle.bat                        Windows'ta dist\CariDefter.exe üretir
 ```
 
 | Dosya | Görevi |
 | --- | --- |
 | `cari_defter.py` | Veritabanı, denetim, yedek, yerel sunucu ve pencere |
+| `fatura_oku.py` | PDF, XML ve ZIP faturaları okur, tutarları karşılaştırır |
 | `arayuz.html` | Ekranlar; borç, stok, KDV ve stopaj hesapları |
-| `test_cari_defter.py` | Kayıt, yedek ve erişim testleri |
+| `test_cari_defter.py`, `test_fatura_oku.py` | Kayıt, yedek, erişim ve fatura okuma testleri |
+| `ornek-faturalar/` | Testler için uydurma faturalar, içindeki kişi ve firmalar gerçek değildir |
 | `.github/workflows/derle.yml` | Her değişiklikte Windows'ta test eder ve .exe üretir, `v1.0.0` gibi bir etikette Releases sayfasına koyar |
 
 Program yalnızca o bilgisayardan erişilen küçük bir sunucu başlatır ve ekranı Microsoft Edge penceresinde açar. Her açılışta yeni bir anahtar üretilir, anahtarı bilmeyen web sayfaları kayıtlara ulaşamaz.

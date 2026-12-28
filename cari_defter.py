@@ -2,7 +2,7 @@
 
 Kayıtlar bu bilgisayarda bir SQLite dosyasında durur. Program yalnızca bu
 bilgisayara açık küçük bir sunucu başlatır ve ekranını kendi penceresinde açar.
-Pencere kapanınca program da kapanır. Python'un kendi kütüphaneleri yeterlidir.
+Pencere kapanınca program da kapanır. Faturaları fatura_oku.py okur.
 """
 import argparse
 import ctypes
@@ -25,7 +25,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-TABLOLAR = ("cariler", "stoklar", "islemler")
+from fatura_oku import dosya_oku
+
+TABLOLAR = ("cariler", "stoklar", "islemler", "ayarlar")
 MAL_ISLEMLERI = ("alis", "satis", "kullanim")
 PARA_ISLEMLERI = ("verdim", "aldim")
 YEDEK_SAYISI = 30
@@ -68,6 +70,13 @@ def denetle(tablo, kayit):
     _gerekli(tablo in TABLOLAR, "Bilinmeyen tablo.")
     _gerekli(isinstance(kayit, dict), "Kayıt okunamadı.")
     _gerekli(re.fullmatch(r"[A-Za-z0-9]{6,60}", str(kayit.get("id", ""))), "Kayıt numarası geçersiz.")
+    if tablo == "ayarlar":
+        firmalar = kayit.get("firmalar", [])
+        _gerekli(
+            isinstance(firmalar, list) and all(isinstance(f, dict) and re.fullmatch(r"\d{10,11}", str(f.get("vkn"))) for f in firmalar),
+            "Vergi numarası 10, TC kimlik numarası 11 rakam olmalı.",
+        )
+        return
     if tablo != "islemler":
         for alan in ("ad", "kod"):
             _gerekli(isinstance(kayit.get(alan), str), "Ad ya da kod eksik.")
@@ -90,9 +99,23 @@ def denetle(tablo, kayit):
         _gerekli(isinstance(satir, dict), "Mal satırı okunamadı.")
         _gerekli(_sayi(satir.get("miktar")) and satir["miktar"] > 0, "Miktar sıfırdan büyük olmalı.")
         _gerekli(_sayi(satir.get("fiyat")) and satir["fiyat"] >= 0, "Fiyat geçersiz.")
-    for alan in ("kdv", "odenen"):
-        _gerekli(_sayi(kayit.get(alan, 0)) and kayit.get(alan, 0) >= 0, "KDV ya da ödenen para geçersiz.")
+    fatura = kayit.get("fatura") or {}
+    _gerekli(isinstance(fatura, dict) and all(isinstance(d, str) for d in fatura.values()), "Fatura bilgisi okunamadı.")
+    for alan in ("kdv", "odenen", "kdvTutar", "odenecek"):
+        _gerekli(_sayi(kayit.get(alan, 0)) and kayit.get(alan, 0) >= 0, "KDV ya da para tutarı geçersiz.")
     _gerekli(_sayi(kayit.get("stopaj", 0)) and 0 <= kayit.get("stopaj", 0) <= 100, "Stopaj oranı 0 ile 100 arasında olmalı.")
+
+
+def ayni_fatura(a, b):
+    """Numara tek başına yetmez: iki ayrı satıcı aynı numarayı kullanabilir. Kesen de aynı olmalı."""
+    f, g = a.get("fatura") or {}, b.get("fatura") or {}
+    if f.get("ettn") and f["ettn"] == g.get("ettn"):
+        return True
+    if not f.get("no") or f["no"].upper() != g.get("no", "").upper():
+        return False
+    if f.get("kesen") and g.get("kesen"):
+        return f["kesen"] == g["kesen"]
+    return a["tur"] == b["tur"] and (a["tur"] == "satis" or a.get("cariId") == b.get("cariId"))
 
 
 # ---------- Veritabanı ----------
@@ -104,37 +127,42 @@ class Defter:
         self.kilit = threading.RLock()
         self.db = sqlite3.connect(self.dosya, check_same_thread=False)
         self.db.execute("PRAGMA synchronous=FULL")
-        self.db.execute(
-            "CREATE TABLE IF NOT EXISTS kayit ("
-            "tablo TEXT NOT NULL, id TEXT NOT NULL, veri TEXT NOT NULL, PRIMARY KEY (tablo, id))"
-        )
+        # Ayarlar ayrı durur ki programın eski sürümü de bu dosyayı açabilsin
+        for ad in ("kayit", "ayar"):
+            self.db.execute(
+                f"CREATE TABLE IF NOT EXISTS {ad} ("
+                "tablo TEXT NOT NULL, id TEXT NOT NULL, veri TEXT NOT NULL, PRIMARY KEY (tablo, id))"
+            )
         self.db.commit()
 
     def hepsi(self):
         sonuc = {tablo: [] for tablo in TABLOLAR}
         with self.kilit:
-            for tablo, veri in self.db.execute("SELECT tablo, veri FROM kayit ORDER BY rowid"):
-                sonuc[tablo].append(json.loads(veri))
+            for ad in ("kayit", "ayar"):
+                for tablo, veri in self.db.execute(f"SELECT tablo, veri FROM {ad} ORDER BY rowid"):
+                    sonuc[tablo].append(json.loads(veri))
         return sonuc
 
     def yaz(self, koy=(), sil=()):
         """Bütün değişiklikleri birlikte yazar; biri bile geçersizse hiçbirini yazmaz."""
         for tablo, kayit in koy:
             denetle(tablo, kayit)
+        yer = lambda tablo: "ayar" if tablo == "ayarlar" else "kayit"
         with self.kilit, self.db:
             for tablo, kimlik in sil:
                 _gerekli(tablo in TABLOLAR, "Bilinmeyen tablo.")
-                self.db.execute("DELETE FROM kayit WHERE tablo=? AND id=?", (tablo, kimlik))
+                self.db.execute(f"DELETE FROM {yer(tablo)} WHERE tablo=? AND id=?", (tablo, kimlik))
             for tablo, kayit in koy:
                 self.db.execute(
-                    "INSERT INTO kayit VALUES (?,?,?) "
+                    f"INSERT INTO {yer(tablo)} VALUES (?,?,?) "
                     "ON CONFLICT (tablo, id) DO UPDATE SET veri=excluded.veri",
                     (tablo, kayit["id"], json.dumps(kayit, ensure_ascii=False)),
                 )
             self._baglari_denetle()
 
     def _baglari_denetle(self):
-        """İşlemlerin gösterdiği kişi ve mallar defterde bulunmalı."""
+        """İşlemlerin gösterdiği kişi ve mallar defterde bulunmalı, bir fatura iki kez yazılmamalı."""
+        faturalar = {}
         kimlikler = {tablo: set() for tablo in TABLOLAR}
         for tablo, kimlik in self.db.execute("SELECT tablo, id FROM kayit"):
             kimlikler[tablo].add(kimlik)
@@ -148,6 +176,11 @@ class Defter:
                 all(s.get("stokId") in kimlikler["stoklar"] for s in islem.get("satirlar", [])),
                 "İşlemleri olan mal silinemez.",
             )
+            fatura = islem.get("fatura") or {}
+            for anahtar in {fatura.get("no", "").upper(), fatura.get("ettn", "")} - {""}:
+                ayni = faturalar.setdefault(anahtar, [])
+                _gerekli(not any(ayni_fatura(islem, x) for x in ayni), f"{fatura.get('no')} numaralı fatura zaten kayıtlı.")
+                ayni.append(islem)
 
     def yedekle(self, klasor):
         """Günde bir yedek dosyası yazar, son 30 yedeği tutar."""
@@ -237,6 +270,8 @@ class Istek(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if not self._izinli({}):
             return self._yanit(403, {"hata": "Programı kendi simgesinden aç."})
+        if url.path == "/api/fatura":
+            return self._fatura(parse_qs(url.query).get("ad", ["fatura"])[0])
         if url.path != "/api/yaz":
             return self._yanit(404, {"hata": "Bulunamadı."})
         try:
@@ -254,6 +289,17 @@ class Istek(BaseHTTPRequestHandler):
             return self._yanit(500, {"hata": "Kayıt dosyasına yazılamadı. Diskte yer olduğunu kontrol et."})
         self.server.degisti()
         return self._yanit(200, {"tamam": True})
+
+    def _fatura(self, ad):
+        """Gönderilen dosyadaki faturaları okuyup verir, hiçbir şey kaydetmez."""
+        try:
+            boy = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            boy = 0
+        if not 0 < boy <= EN_BUYUK_ISTEK:
+            self.close_connection = True
+            return self._yanit(400, {"hata": "Dosya boş ya da çok büyük."})
+        return self._yanit(200, dosya_oku(ad, self.rfile.read(boy)))
 
     def _canli(self):
         """Pencere açık kaldıkça süren bağlantı. Kopunca pencerenin kapandığı anlaşılır."""
