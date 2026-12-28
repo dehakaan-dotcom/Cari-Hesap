@@ -1,0 +1,14 @@
+# Windows'ta .exe dosyasının Özellikler penceresinde görünen bilgiler
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(3, 0, 0, 0), prodvers=(3, 0, 0, 0)),
+  kids=[
+    StringFileInfo([StringTable("041F04B0", [
+      StringStruct("ProductName", "Cari defter"),
+      StringStruct("FileDescription", "Cari defter"),
+      StringStruct("FileVersion", "3.0"),
+      StringStruct("ProductVersion", "3.0"),
+      StringStruct("OriginalFilename", "CariDefter.exe"),
+    ])]),
+    VarFileInfo([VarStruct("Translation", [0x041F, 1200])]),
+  ],
+)

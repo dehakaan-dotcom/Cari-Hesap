@@ -13,11 +13,16 @@ Kime mal sattığını, kimden mal aldığını, kime para verdiğini ve kimin k
 - **Dört temel işlem:** Mal aldım (F1), Mal sattım (F2), Para verdim (F3), Para aldım (F4). Kaydetmeden önce borcun ne olacağını cümleyle gösterir.
 - **Kişiler:** Her kişiyle yapılan bütün alışveriş, ödemeler ve kalan borç tek kartta durur.
 - **Mallar:** Kendi mal kodunu yazabilirsin. Elde kalan miktar kendiliğinden hesaplanır, işte kullanılan mal ayrıca düşülür.
+- **Hesap dökümü:** Bir kişiyle bütün alışveriş ve ödemeler, firma başlığıyla yazdırılır ya da PDF yapılır.
+- **Özet:** Son 6 ayın para giriş ve çıkışı grafikte görünür, uzun süren alacaklar ayrıca yazılır.
+- **Hızlı arama (Ctrl+K):** Kişi, mal ve fatura numarası tek kutudan bulunur.
 - **Fiyat geçmişi:** Bir malın kimden kaça alındığı, kime kaça satıldığı ve fiyatın nasıl değiştiği görünür.
 - **KDV ve stopaj:** Fiyat KDV hariç ya da dahil yazılabilir. Stopaj isteğe bağlıdır ve KDV hariç tutardan hesaplanır.
 - **Excel ve yedek:** İşlemler, mallar ve kişi dökümü Excel'de açılan CSV dosyasına aktarılır. Her gün kendiliğinden yedek alınır.
 
 ![Fatura yükleme](docs/fatura.png)
+
+![Hesap dökümü](docs/hesap-dokumu.png)
 
 ![Mal kartı](docs/mal-karti.png)
 
@@ -76,6 +81,7 @@ derle.bat                        Windows'ta dist\CariDefter.exe üretir
 | --- | --- |
 | `cari_defter.py` | Veritabanı, denetim, yedek, yerel sunucu ve pencere |
 | `fatura_oku.py` | PDF, XML ve ZIP faturaları okur, tutarları karşılaştırır |
+| `surum.txt` | .exe dosyasının sürüm bilgisi |
 | `arayuz.html` | Ekranlar; borç, stok, KDV ve stopaj hesapları |
 | `test_cari_defter.py`, `test_fatura_oku.py` | Kayıt, yedek, erişim ve fatura okuma testleri |
 | `ornek-faturalar/` | Testler için uydurma faturalar, içindeki kişi ve firmalar gerçek değildir |
