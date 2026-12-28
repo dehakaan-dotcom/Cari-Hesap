@@ -15,12 +15,15 @@ Kime mal sattığını, kimden mal aldığını, kime para verdiğini ve kimin k
 - **Mallar:** Kendi mal kodunu yazabilirsin. Elde kalan miktar kendiliğinden hesaplanır, işte kullanılan mal ayrıca düşülür.
 - **Hesap dökümü:** Bir kişiyle bütün alışveriş ve ödemeler, firma başlığıyla yazdırılır ya da PDF yapılır.
 - **Özet:** Son 6 ayın para giriş ve çıkışı grafikte görünür, uzun süren alacaklar ayrıca yazılır.
+- **Hesabım:** Birden çok hesap ve şirket açılabilir. Her şirketin kişileri, malları ve borçları ayrı dosyada durur. Hesaplarda şifre yoktur.
 - **Hızlı arama (Ctrl+K):** Kişi, mal ve fatura numarası tek kutudan bulunur.
 - **Fiyat geçmişi:** Bir malın kimden kaça alındığı, kime kaça satıldığı ve fiyatın nasıl değiştiği görünür.
 - **KDV ve stopaj:** Fiyat KDV hariç ya da dahil yazılabilir. Stopaj isteğe bağlıdır ve KDV hariç tutardan hesaplanır.
 - **Excel ve yedek:** İşlemler, mallar ve kişi dökümü Excel'de açılan CSV dosyasına aktarılır. Her gün kendiliğinden yedek alınır.
 
 ![Fatura yükleme](docs/fatura.png)
+
+![Hesabım](docs/hesabim.png)
 
 ![Hesap dökümü](docs/hesap-dokumu.png)
 
@@ -50,7 +53,9 @@ Program imzasız olduğu için Windows ilk açılışta uyarı gösterebilir. "E
 
 | Ne | Nerede |
 | --- | --- |
-| Kayıtlar | `%LOCALAPPDATA%\CariDefter\cari-defter.db` |
+| İlk şirketin kayıtları | `%LOCALAPPDATA%\CariDefter\cari-defter.db` |
+| Diğer şirketlerin kayıtları | `%LOCALAPPDATA%\CariDefter\sirketler` |
+| Hesap ve şirket listesi | `%LOCALAPPDATA%\CariDefter\hesaplar.json` |
 | Günlük yedekler (son 30) | `Belgeler\Cari Defter Yedek` |
 
 Kayıtlar internete gönderilmez. Bilgisayar bozulursa diye yedek klasörünü arada bir USB belleğe de kopyala. Yedek, programdaki **Yedek ve Excel** sayfasından geri yüklenir.

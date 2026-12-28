@@ -6,7 +6,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from cari_defter import Defter, GecersizKayit, Sunucu
+from cari_defter import Defter, GecersizKayit, Hesaplar, Sunucu
 
 KISI = {"id": "kisi01", "ad": "Yılmaz", "kod": "C001", "acilis": 0}
 MAL = {"id": "mal001", "ad": "Çimento", "kod": "CIM-01", "acilis": 5}
@@ -70,13 +70,70 @@ class DefterTesti(unittest.TestCase):
         self.assertIn(date.today().isoformat(), hedef.name)
 
 
+class HesapTesti(unittest.TestCase):
+    def setUp(self):
+        gecici = tempfile.TemporaryDirectory()
+        self.addCleanup(gecici.cleanup)
+        self.klasor = Path(gecici.name)
+
+    def ac(self):
+        h = Hesaplar(self.klasor, self.klasor / "yedek")
+        self.addCleanup(h.close)
+        return h
+
+    def test_eski_kayitlar_ilk_sirket_olur(self):
+        eski = Defter(self.klasor / "cari-defter.db")
+        eski.yaz(HEPSI + [("ayarlar", {"id": "ayarlar", "firmalar": [{"vkn": "1111111112", "ad": "Örnek Ltd."}]})])
+        eski.close()
+        h = self.ac()
+        self.assertEqual((h.liste["acik"], h.ozet()["sirketler"][0]["ad"]), ("ilk", "Örnek Ltd."))
+        self.assertEqual(h.defter("ilk").hepsi()["islemler"], [ALIS])
+
+    def test_sirketler_ayri_durur_ve_yeniden_acilinca_kalir(self):
+        h = self.ac()
+        h.defter("ilk").yaz(HEPSI)
+        ikinci = h.degistir({"is": "sirketEkle", "hesap": "hesap1", "ad": "İkinci: A/Ş"})
+        self.assertFalse(any(h.defter(ikinci).hepsi().values()))
+        h.defter(ikinci).yaz([("cariler", {**KISI, "ad": "Başka"})])
+        ucuncu = h.degistir({"is": "hesapEkle", "ad": "Ayşe", "sirket": "Ayşe Ticaret"})
+        h.yedekle()
+        h.close()
+        h = self.ac()
+        self.assertEqual(h.liste["acik"], ucuncu)
+        self.assertEqual([len(h.defter(k).hepsi()["cariler"]) for k in ("ilk", ikinci, ucuncu)], [1, 1, 0])
+        self.assertEqual(h.defter("ilk").hepsi()["cariler"], [KISI])
+        yedek = next(h.yedek_yeri(ikinci).glob("*.json"))
+        self.assertEqual(json.loads(yedek.read_text(encoding="utf-8"))["sirket"], {"id": ikinci, "ad": "İkinci: A/Ş"})
+
+    def test_kayitli_acik_ya_da_ilk_sirket_silinemez(self):
+        h = self.ac()
+        dolu = h.degistir({"is": "sirketEkle", "hesap": "hesap1", "ad": "Dolu"})
+        h.defter(dolu).yaz(HEPSI)
+        bos = h.degistir({"is": "sirketEkle", "hesap": "hesap1", "ad": "Boş"})
+        for kimlik in ("ilk", dolu, bos, "yok"):
+            with self.subTest(kimlik), self.assertRaises(GecersizKayit):
+                h.degistir({"is": "sirketSil", "id": kimlik})
+        h.degistir({"is": "gec", "id": "ilk"})
+        h.degistir({"is": "sirketSil", "id": bos})
+        self.assertEqual([s["id"] for s in h.liste["sirketler"]], ["ilk", dolu])
+
+    def test_liste_bozulursa_defterler_bulunur(self):
+        h = self.ac()
+        h.defter(h.degistir({"is": "sirketEkle", "hesap": "hesap1", "ad": "İkinci"})).yaz(HEPSI)
+        h.close()
+        (self.klasor / "hesaplar.json").write_text("{bozuk", encoding="utf-8")
+        h = self.ac()
+        self.assertEqual(h.defter(h.liste["sirketler"][1]["id"]).hepsi()["cariler"], [KISI])
+
+
 class SunucuTesti(unittest.TestCase):
     def setUp(self):
         gecici = tempfile.TemporaryDirectory()
         self.addCleanup(gecici.cleanup)
-        self.defter = Defter(Path(gecici.name) / "d.db")
-        self.addCleanup(self.defter.close)
-        self.sunucu = Sunucu(self.defter, "yedek")
+        self.hesaplar = Hesaplar(gecici.name, Path(gecici.name) / "yedek")
+        self.addCleanup(self.hesaplar.close)
+        self.defter = self.hesaplar.defter("ilk")
+        self.sunucu = Sunucu(self.hesaplar)
         self.addCleanup(self.sunucu.server_close)
         self.addCleanup(self.sunucu.shutdown)
         threading.Thread(target=self.sunucu.serve_forever, daemon=True).start()
@@ -101,6 +158,14 @@ class SunucuTesti(unittest.TestCase):
         self.assertEqual(json.loads(self.iste("GET", "/api/hepsi", **b)[1])["cariler"], [KISI])
         for bozuk in ("[]", "x", '{"koy":[1]}', '{"koy":[["cariler",{}]]}'):
             self.assertEqual(self.iste("POST", "/api/yaz", bozuk, **b)[0], 400, bozuk)
+
+    def test_istek_kendi_sirketine_yazilir(self):
+        b = {"X-Anahtar": self.sunucu.anahtar}
+        self.assertEqual(self.iste("POST", "/api/hesap", json.dumps({"is": "sirketEkle", "hesap": "hesap1", "ad": "İkinci"}), **b)[0], 200)
+        self.assertEqual(self.iste("POST", "/api/yaz", json.dumps({"koy": HEPSI}), **b, **{"X-Sirket": "ilk"})[0], 200)
+        self.assertEqual(json.loads(self.iste("GET", "/api/hepsi", **b)[1])["cariler"], [])
+        self.assertEqual(self.iste("POST", "/api/yaz", json.dumps({"koy": HEPSI}), **b, **{"X-Sirket": "yok"})[0], 400)
+        self.assertEqual(self.iste("GET", "/api/hesap")[0], 403)
 
     def test_fatura_okunur_ama_kaydedilmez(self):
         pdf = (Path(__file__).parent / "ornek-faturalar" / "gelen-karisik.pdf").read_bytes()

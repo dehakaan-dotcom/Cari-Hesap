@@ -29,7 +29,7 @@ label{display:block;font-weight:600;font-size:13px}label>input,label>select{marg
 label.tik{display:flex;gap:8px;align-items:center;min-height:34px;white-space:nowrap}label.tik input{width:18px;min-height:18px;margin:0;flex:none}
 #tepe{grid-column:1/-1;display:grid;grid-template-columns:200px minmax(0,1fr) minmax(200px,420px) minmax(0,1fr);align-items:center;gap:0 16px;background:var(--koyu);color:#fff;padding:7px 16px}
 #tepe h1{display:flex;align-items:center;gap:10px}#tepe h1 svg{width:28px;height:28px;padding:5px;border-radius:6px;background:#0f6fc4}
-#firmaAd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9d9e8}#tepe time{justify-self:end;color:#c9d9e8;white-space:nowrap}
+#firmaAd{justify-self:start;max-width:100%;min-height:0;padding:3px 12px 3px 8px;border-color:#ffffff38;background:#ffffff14;color:#fff;font-size:12px;line-height:1.3;text-align:start}#firmaAd[hidden]{display:none}#firmaAd:hover{background:var(--koyu2)}#firmaAd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9d9e8}#firmaAd b{font-size:13.5px;color:#fff}#tepe time{justify-self:end;color:#c9d9e8;white-space:nowrap}
 .ara{position:relative}.ara>svg{position:absolute;inset:8px auto auto 10px;width:18px;height:18px;color:#c9d9e8;pointer-events:none}
 #ara{min-height:34px;padding-inline:36px 62px;background:#ffffff1c;border-color:#ffffff38;color:#fff}#ara::placeholder{color:#c9d9e8}#ara:focus{background:var(--field);color:var(--ink);outline-color:#fff}
 .ara kbd{position:absolute;inset:8px 10px auto auto;font:12px/18px inherit;color:#c9d9e8;pointer-events:none}.ara:focus-within kbd{display:none}.ara:focus-within>svg{color:var(--soft)}
@@ -81,6 +81,7 @@ dialog form{display:grid;gap:14px;padding:0 20px}
 .dbas{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--koyu);color:#fff;margin:0 -20px 2px;padding:11px 14px 11px 20px;position:sticky;top:0;z-index:1}.dbas h2{font-size:16.5px;display:flex;align-items:center;gap:10px}.dbas button{background:none;color:#fff;border-color:transparent;padding:4px 9px}.dbas button:hover{background:var(--koyu2)}
 .dalt{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;margin:2px -20px 0;padding:12px 20px;background:var(--baslik);border-top:1px solid var(--line);position:sticky;bottom:0}.dalt .kucuk{margin-inline-end:auto}
 .alan{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end}
+.alan>button{justify-self:start}td:last-child>.sag{justify-content:flex-end}
 #satirlar{display:grid;gap:10px;background:var(--serit);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
 .satir{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr) 36px;gap:8px;align-items:end}.satir+.satir{border-top:1px solid var(--line);padding-top:10px}.satir .ipucu{grid-column:1/-1}
 .satir button{padding:0;font-size:20px;min-height:36px}
@@ -94,14 +95,14 @@ dialog form{display:grid;gap:14px;padding:0 20px}
 .kagit header{display:flex;justify-content:space-between;gap:24px;border-bottom:2px solid #14304a;padding-bottom:14px;margin-bottom:16px}.kagit p{max-width:none}.kagit h2{font-size:19px}.kagit header p{margin:2px 0 0}.kagit .bilgi{text-align:end}
 .kagit th,.kagit td{padding:6px 8px}.kagit .sonuc{display:flex;justify-content:space-between;gap:16px;margin:16px 0;padding:11px 14px;border:1px solid #14304a;font-size:15px;font-weight:600}
 #tost{position:fixed;inset:auto 18px 44px auto;max-width:460px;background:#14304a;color:#fff;border-radius:6px;padding:11px 16px;display:flex;align-items:center;gap:14px;z-index:9;box-shadow:0 8px 26px #0006}#tost[hidden]{display:none}#tost button{color:#fff;background:none;border-color:#ffffff80}
-@media(max-width:1000px){#tepe{grid-template-columns:auto minmax(0,1fr)}#firmaAd,#tepe time{display:none}.iki.genis{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){#tepe{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}#tepe time{display:none}.iki.genis{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:860px){body{grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,1fr)}#nav{display:flex;overflow-x:auto;padding:4px}#nav b{display:none}#nav a{white-space:nowrap;flex:none}main{padding:14px 12px 30px}.iki{grid-template-columns:minmax(0,1fr)}.satir{grid-template-columns:repeat(6,minmax(0,1fr))}.satir>:nth-child(1){grid-column:1/-1}.satir>:nth-child(2),.satir>:nth-child(3){grid-column:span 3}.satir>:nth-child(4){grid-column:span 5}.kagit{padding:20px 14px}}
 @page{size:A4;margin:14mm}
 @media print{:root{color-scheme:light}html,body{height:auto}body{display:block;background:#fff}#tepe,#cubuk,#nav,#durum,main:has(.kagit)>.bas,.sag,.suz,.not,#tost,details{display:none!important}main{overflow:visible;padding:0}.kagit{max-width:none;margin:0;border:0;box-shadow:none;padding:0}.kutu,.ozet div{box-shadow:none}.tasi{overflow:visible}thead{display:table-header-group}tr{break-inside:avoid}th,tfoot td,.kagit header{print-color-adjust:exact}th button::after{content:none!important}button.bag{color:inherit;font-weight:inherit}}
 </style>
 </head>
 <body>
-<header id="tepe"><h1 id="marka">Cari defter</h1><span id="firmaAd"></span>
+<header id="tepe"><h1 id="marka">Cari defter</h1><button id="firmaAd" data-git="hesabim" hidden></button>
 <div class="ara"><input id="ara" type="text" role="combobox" aria-expanded="false" aria-controls="bulunan" aria-autocomplete="list" aria-label="Kişi, mal ya da fatura ara" autocomplete="off" placeholder="Kişi, mal ya da fatura no ara"><kbd>Ctrl K</kbd><div id="bulunan" role="listbox" hidden></div></div><time id="gun"></time></header>
 <div id="cubuk" role="toolbar" aria-label="İşlemler"></div>
 <nav id="nav" aria-label="Bölümler"></nav>
@@ -136,7 +137,7 @@ function oku(m) {
 const yaz = n => n == null || n === '' ? '' : String(n).replace('.', ',');
 
 /* ---------- Veri ---------- */
-const SURUM = '3.0';
+const SURUM = '4.0';
 const TUR = {alis: 'Mal aldım', satis: 'Mal sattım', verdim: 'Para verdim', aldim: 'Para aldım', kullanim: 'Kullandım'};
 const YONTEM = ['Nakit', 'Banka', 'Çek', 'Kredi kartı'];
 const BIRIM = ['adet', 'gram', 'kg', 'ton', 'metre', 'cm', 'm²', 'm³', 'litre', 'ml', 'paket', 'kutu', 'koli', 'torba', 'palet', 'çift', 'set', 'düzine', 'top', 'saat', 'gün', 'ay', 'yıl', 'kWh', 'iş'];
@@ -155,22 +156,30 @@ const TABLO = ['cariler', 'stoklar', 'islemler', 'ayarlar'];
 const veri = {cariler: new Map(), stoklar: new Map(), islemler: new Map(), ayarlar: new Map()};
 const ayar = () => ({id: 'ayarlar', firmalar: [], sektor: '', ...veri.ayarlar.get('ayarlar')});
 /* Yazdırılan belgelerin üstünde görünen firma bilgisi */
-const belge = () => { const a = ayar(); return {unvan: a.firmalar[0]?.ad || '', adres: '', tel: '', ...a.belge}; };
+const belge = () => { const a = ayar(); return {unvan: a.firmalar[0]?.ad || (SIRKET === 'ilk' ? '' : sirketim().ad), adres: '', tel: '', ...a.belge}; };
 const sektor = () => SEKTOR[ayar().sektor] || SEKTOR.diger;
 const ANAHTAR = new URLSearchParams(location.search).get('k') || '';
 let durum = 'yukleniyor', uyari = '', yedekYeri = '';
 
 class SunucuHatasi extends Error {}
+/* Hesaplar ve şirketler. Her pencere kendi şirketini hatırlar, her istekte onu söyler. */
+let hesap = {hesaplar: [], sirketler: [], acik: ''}, SIRKET = sessionStorage.getItem('sirket') || '';
+const sirketim = () => hesap.sirketler.find(x => x.id === SIRKET) || {ad: '', firmalar: []};
+const hesabim = () => hesap.hesaplar.find(x => x.id === sirketim().hesap) || {ad: ''};
+const basliklar = () => ({'X-Anahtar': ANAHTAR, 'X-Sirket': SIRKET});
 async function yukle() {
-  const y = await fetch('/api/hepsi', {headers: {'X-Anahtar': ANAHTAR}});
-  if (!y.ok) throw new Error(y.status);
-  const h = await y.json();
+  const al = async yol => { const y = await fetch(yol, {headers: basliklar()}); if (!y.ok) throw new SunucuHatasi((await y.json()).hata); return y.json(); };
+  hesap = await al('/api/hesap');
+  if (!hesap.sirketler.some(x => x.id === SIRKET)) SIRKET = hesap.acik;
+  sessionStorage.setItem('sirket', SIRKET);
+  const bu = SIRKET, h = await al('/api/hepsi');
+  if (bu !== SIRKET) return;   // beklerken başka şirkete geçildi
   for (const t of TABLO) veri[t] = new Map(h[t].map(x => [x.id, x]));
   yedekYeri = h.yedekYeri; durum = 'hazir'; uyari = '';
 }
 /* Değişikliklerin hepsi birlikte yazılır; biri olmazsa hiçbiri yazılmaz */
 async function yazdir({koy = [], sil = []}) {
-  const y = await fetch('/api/yaz', {method: 'POST', headers: {'X-Anahtar': ANAHTAR, 'Content-Type': 'application/json'}, body: JSON.stringify({koy, sil})});
+  const y = await fetch('/api/yaz', {method: 'POST', headers: {...basliklar(), 'Content-Type': 'application/json'}, body: JSON.stringify({koy, sil})});
   if (!y.ok) throw new SunucuHatasi((await y.json()).hata);
   for (const [t, id] of sil) veri[t].delete(id);
   for (const [t, x] of koy) veri[t].set(x.id, x);
@@ -247,7 +256,7 @@ const CIZGI = {
   yedek: '<path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/>', yardim: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 17h.01"/>', defter: '<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M11 8h5M11 12h5"/>'
 };
 const simge = ad => `<svg viewBox="0 0 24 24" aria-hidden="true">${CIZGI[ad]}</svg>`;
-const SAYFA = [['Durum', [['ozet', 'Özet', 'ozet']]], ['Kartlar', [['kisiler', 'Kişiler', 'kisi'], ['stok', 'Mallarım', 'mal']]], ['Kayıtlar', [['faturalar', 'Fatura yükle', 'fatura'], ['hareketler', 'Bütün işlemler', 'liste'], ['dokum', 'Hesap dökümü', 'dokum']]], ['Program', [['firmam', 'Firmam ve sektör', 'firma'], ['yedek', 'Yedek ve Excel', 'yedek'], ['yardim', 'Nasıl kullanılır', 'yardim']]]];
+const SAYFA = [['Durum', [['ozet', 'Özet', 'ozet']]], ['Kartlar', [['kisiler', 'Kişiler', 'kisi'], ['stok', 'Mallarım', 'mal']]], ['Kayıtlar', [['faturalar', 'Fatura yükle', 'fatura'], ['hareketler', 'Bütün işlemler', 'liste'], ['dokum', 'Hesap dökümü', 'dokum']]], ['Program', [['hesabim', 'Hesabım', 'kisi'], ['firmam', 'Firmam ve sektör', 'firma'], ['yedek', 'Yedek ve Excel', 'yedek'], ['yardim', 'Nasıl kullanılır', 'yardim']]]];
 const TUSLAR = {F1: 'alis', F2: 'satis', F3: 'verdim', F4: 'aldim'};
 const dugme = (nitelik, s, ad, sinif, tus) => `<button ${nitelik} class="${sinif}"${tus ? ` title="${ad} (${tus})" aria-keyshortcuts="${tus}"` : ''}>${simge(s)}<span>${ad}${tus && tus.length < 3 ? `<small>${tus}</small>` : ''}</span></button>`;
 const TURSINIF = {alis: 'mal', satis: 'mal', verdim: 'cik', aldim: 'gir', kullanim: 'soft'};
@@ -257,7 +266,7 @@ function cubukCiz() {
     <div><p>${dugme('data-fis="kullanim"', 'kullanim', sektor().kullanim, 'soft')}</p><small>Stok</small></div>
     <div><p>${dugme('data-is="yeniKisi"', 'kisiEkle', 'Kişi ekle', 'soft')}${dugme('data-is="yeniMal"', 'malEkle', 'Mal ekle', 'soft')}</p><small>Yeni kart</small></div>
     <div><p>${dugme('data-is="dokumSec"', 'dokum', 'Hesap dökümü', 'soft')}${dugme('data-is="yazdir"', 'yazici', 'Sayfayı yazdır', 'soft', 'Ctrl+P')}</p><small>Çıktı</small></div>`;
-  $('firmaAd').textContent = $('firmaAd').title = belge().unvan;
+  const f = $('firmaAd'); f.hidden = !SIRKET; f.innerHTML = `${simge('kisi')}<span>${esc(hesabim().ad)}<br><b>${esc(sirketim().ad)}</b></span>`; f.title = 'Hesap ya da şirket değiştir';
   $('gun').textContent = new Date().toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', year: 'numeric', weekday: 'long'}); $('gun').dateTime = bugun();
 }
 $('marka').insertAdjacentHTML('afterbegin', simge('defter'));
@@ -423,25 +432,34 @@ const EKRAN = {
       ${soru ? `<div class="not"><b>Bu faturada sen hangisisin?</b> Bir kez seçmen yeterli, sonraki faturalarda alış mı satış mı olduğunu program anlar.<div class="tarafsec">${[soru.g.f.kesen, soru.g.f.alan].map(taraf).join('')}</div></div>` : ''}
       ${l.length ? kutu(`${l.length} dosya`, tablo([['Durum'], ['İşlem'], ['Kişi'], ['Açıklama'], ['Ödenecek', 1], ['Parası ödendi mi?'], ['']], l.map(({g, d}) => {
         const f = g.f, t = d.yon === 'satis' ? f.alan : f.kesen, acik = ['hazir', 'kontrol'].includes(d.ad);
-        return [`<span class="iz ${d.ad}">${{hazir: 'Hazır', kontrol: 'Kontrol et', soru: 'Sen hangisisin?', kayitli: 'Zaten kayıtlı', tekrar: 'Listede var', okunamadi: 'Okunamadı'}[d.ad]}</span>`,
+        return [`<span class="iz ${d.ad}">${{hazir: 'Hazır', kontrol: 'Kontrol et', soru: 'Sen hangisisin?', kayitli: 'Zaten kayıtlı', tekrar: 'Listede var', baska: 'Başka şirketin', okunamadi: 'Okunamadı'}[d.ad]}</span>`,
           d.yon ? `${TUR[d.yon]}<br><span class="soft kucuk">${tarihYaz(f.tarih)}</span>` : '', f.hata || !d.yon ? '' : `${esc(faturaKisi(t)?.ad || t.ad)}<br><span class="soft kucuk">${d.yon === 'satis' ? 'Sana borçlu olacak' : 'Ona borçlu olacaksın'}</span>`,
           `${f.hata ? '' : f.satirlar.map(s => `${esc(s.ad)}: ${say(s.miktar)} ${esc(s.birim)}${s.takip ? '' : ' <span class="soft">(hizmet)</span>'}`).slice(0, 6).join('<br>') + (f.satirlar.length > 6 ? `<br>ve ${f.satirlar.length - 6} kalem daha` : '')}${d.neden.map(n => `<br><b class="kucuk">${esc(n)}</b>`).join('')}<br><span class="soft kucuk">${esc(f.no ? `Fatura no: ${f.no}` : f.dosya)}</span>`.replace(/^<br>/, ''),
           f.hata || f.doviz !== 'TRY' ? '' : `<b>${TL(kurusla(f.odenecek))}</b>`, acik ? `<label class="tik"><input type="checkbox" data-odendi="${g.id}"${g.odendi ? ' checked' : ''}>Ödendi</label>` : '',
-          `<div class="sag">${acik ? `<button data-is="faturaAc" data-id="${g.id}">${d.ad === 'kontrol' ? 'Kontrol et' : 'Aç'}</button>` : ''}${d.kayit ? `<button data-duzenle="${esc(d.kayit.id)}">Kaydı aç</button>` : ''}<button class="sade" data-is="faturaCikar" data-id="${g.id}">Listeden çıkar</button></div>`];
+          `<div class="sag">${acik ? `<button data-is="faturaAc" data-id="${g.id}">${d.ad === 'kontrol' ? 'Kontrol et' : 'Aç'}</button>` : ''}${d.baska ? `<button data-is="gec" data-id="${esc(d.baska.id)}">O şirkete geç</button>` : ''}${d.kayit ? `<button data-duzenle="${esc(d.kayit.id)}">Kaydı aç</button>` : ''}<button class="sade" data-is="faturaCikar" data-id="${g.id}">Listeden çıkar</button></div>`];
       }))) : ''}`;
+  },
+  hesabim() {
+    const ben = hesabim(), bu = sirketim(), benim = hesap.sirketler.filter(x => x.hesap === ben.id), diger = hesap.hesaplar.filter(h => h.id !== ben.id);
+    const sayi = x => x.bozuk ? '<span class="eksi">Kayıt dosyası açılamadı</span>' : `${x.cariler} kişi, ${x.islemler} işlem`;
+    const dugmeler = x => x.id === SIRKET ? '' : `<div class="sag"><button data-is="gec" data-id="${esc(x.id)}">Bu şirkete geç</button>${x.yer && !x.bozuk && !x.cariler && !x.stoklar && !x.islemler ? `<button class="sade" data-is="sirketSil" data-id="${esc(x.id)}">Sil</button>` : ''}</div>`;
+    return `<div class="bas"><h2>Hesabım</h2></div>
+      ${kutu('Şu an kullandığın', `<div class="ic"><div class="alan"><label>Hesap (senin adın)<input id="h-hesap" autocomplete="off" value="${esc(ben.ad)}"></label><label>Şirket<input id="h-sirket" autocomplete="off" value="${esc(bu.ad)}"></label><button data-is="adlariKaydet">Adları kaydet</button></div><p class="soft kucuk" style="margin:8px 0 0">${sayi(bu)}. Yazdığın her şey bu şirkete kaydedilir.</p></div>`)}
+      ${kutu(`Şirketlerim (${benim.length})`, tablo([['Şirket'], ['Kayıtlar'], ['']], benim.map(x => [`<b>${esc(x.ad)}</b>${x.id === SIRKET ? ' <span class="iz hazir">Açık</span>' : ''}`, sayi(x), dugmeler(x)])) + `<div class="ic"><div class="alan"><label>Yeni şirketin adı<input id="h-yeniSirket" autocomplete="off"></label><button data-is="sirketEkle">Şirket ekle</button></div><p class="soft kucuk" style="margin:8px 0 0">Her şirketin kişileri, malları, faturaları ve borçları ayrı durur, birbirine karışmaz.</p></div>`)}
+      ${kutu('Başka hesaplar', `${diger.length ? tablo([['Hesap'], ['Şirketleri'], ['']], diger.map(h => { const l = hesap.sirketler.filter(x => x.hesap === h.id); return [`<b>${esc(h.ad)}</b>`, l.map(x => esc(x.ad)).join('<br>'), `<div class="sag"><button data-is="gec" data-id="${esc(l[0]?.id)}">Bu hesaba geç</button></div>`]; })) : ''}<div class="ic"><div class="alan"><label>Yeni hesabın adı<input id="h-yeniHesap" autocomplete="off" placeholder="Kullanacak kişinin adı"></label><label>İlk şirketinin adı<input id="h-yeniHesapSirket" autocomplete="off"></label><button data-is="hesapEkle">Hesap ekle</button></div><p class="soft kucuk" style="margin:8px 0 0">Hesaplarda şifre yoktur. Bu bilgisayarı kullanan herkes bütün hesapları açabilir.</p></div>`)}`;
   },
   firmam() {
     const a = ayar();
-    return `<div class="bas"><h2>Firmam ve sektör</h2></div>
+    return `<div class="bas"><h2>Firmam ve sektör</h2><span class="soft">${esc(sirketim().ad)}</span></div>
       ${kutu('Ne iş yapıyorsun?', `<div class="ic"><label>Sektör<select id="a-sektor">${Object.entries(SEKTOR).map(([k, x]) => `<option value="${k}"${k === (a.sektor || 'diger') ? ' selected' : ''}>${x.ad}</option>`).join('')}</select></label><p class="soft kucuk" style="margin:8px 0 0">Önerilen birimi ve düğme adlarını değiştirir. Kayıtların aynen kalır, istediğin malı istediğin birimle yazabilirsin.</p></div>`)}
-      ${kutu('Belgelerde görünecek bilgiler', `<div class="ic"><div class="alan"><label>Firma ya da ad<input id="b-unvan" autocomplete="off" value="${esc(belge().unvan)}"></label><label>Adres<input id="b-adres" autocomplete="off" value="${esc(belge().adres)}"></label><label>Telefon<input id="b-tel" type="tel" autocomplete="off" value="${esc(belge().tel)}"></label><button data-is="belgeKaydet">Kaydet</button></div><p class="soft kucuk" style="margin:8px 0 0">Hesap dökümünün üstünde ve programın başlığında görünür.</p></div>`)}
+      ${kutu('Belgelerde görünecek bilgiler', `<div class="ic"><div class="alan"><label>Firma ya da ad<input id="b-unvan" autocomplete="off" value="${esc(belge().unvan)}"></label><label>Adres<input id="b-adres" autocomplete="off" value="${esc(belge().adres)}"></label><label>Telefon<input id="b-tel" type="tel" autocomplete="off" value="${esc(belge().tel)}"></label><button data-is="belgeKaydet">Kaydet</button></div><p class="soft kucuk" style="margin:8px 0 0">Hesap dökümünün üstünde görünür. Program başlığındaki adı "Hesabım" sayfasından değiştirebilirsin.</p></div>`)}
       ${kutu('Vergi numaram', `<div class="ic"><p>Program, faturayı sen mi kestin yoksa sana mı kesildi, buradaki numaradan anlar. İlk faturayı yüklediğinde kendiliğinden de sorulur.</p>
         ${a.firmalar.map(f => `<p><b>${esc(f.ad || 'Adsız')}</b> · ${esc(f.vkn)} <button data-is="firmaSil" data-id="${esc(f.vkn)}">Kaldır</button></p>`).join('')}
         <div class="alan"><label>Ad ya da firma<input id="a-ad" autocomplete="off"></label><label>Vergi no (10 rakam) ya da TC no (11 rakam)<input id="a-vkn" inputmode="numeric" autocomplete="off"></label><button data-is="firmaEkle">Ekle</button></div></div>`)}`;
   },
   yedek() {
     return `<div class="bas"><h2>Yedek ve Excel</h2></div>
-      <p>Kayıtlar yalnızca bu bilgisayarda durur. Program her açılış ve kapanışta kendiliğinden günlük yedek yazar ve son 30 yedeği saklar. Yedek klasörü: <b>${esc(yedekYeri)}</b></p><p>Bilgisayar bozulursa diye arada bir yedeği USB belleğe ya da başka bir bilgisayara da kopyala.</p>
+      <p>Buradaki işlemler yalnızca açık olan şirket içindir: <b>${esc(sirketim().ad)}</b>.</p><p>Kayıtlar yalnızca bu bilgisayarda durur. Program her açılış ve kapanışta kendiliğinden günlük yedek yazar ve son 30 yedeği saklar. Yedek klasörü: <b>${esc(yedekYeri)}</b></p><p>Bilgisayar bozulursa diye arada bir yedeği USB belleğe ya da başka bir bilgisayara da kopyala.</p>
       <div class="ozet"><div>Kişi<b>${veri.cariler.size}</b></div><div>Mal<b>${veri.stoklar.size}</b></div><div>İşlem<b>${veri.islemler.size}</b></div></div>
       <div class="sag" style="margin-bottom:18px"><button class="ana" data-is="yedekAl">Yedek dosyası al</button><button data-is="excel">İşlemleri Excel'e aktar</button><button data-is="excelStok">Malları Excel'e aktar</button></div>
       ${kutu('Yedekten geri yükle', '<div class="ic"><p>Dosyadaki kayıtlar deftere eklenir. Aynı kayıt varsa dosyadaki hali geçerli olur, diğer kayıtların silinmez.</p><button data-is="yedekSec">Yedek dosyası seç</button><input type="file" id="yedekDosya" accept=".json,application/json" hidden></div>')}
@@ -449,7 +467,7 @@ const EKRAN = {
   },
   yardim() {
     const m = [['Mal aldım', 'Birinden malzeme aldığında yaz. Parasını hemen vermediysen o kişiye borcun artar, malın eldeki miktarı çoğalır.'], ['Mal sattım', 'Birine mal verdiğinde ya da iş yaptığında yaz. Parasını hemen almadıysan o kişinin sana borcu artar.'], ['Para verdim', 'Birine ödeme yaptığında yaz. Ona olan borcun azalır.'], ['Para aldım', 'Biri sana ödeme yaptığında yaz. Sana olan borcu azalır.']];
-    const s = [['Kime ne kadar borcum var?', 'Özet sayfasında, "Benim borçlu olduklarım" altında.'], ['Bunu kimden kaça almıştım?', 'Mallarım sayfasında malın adına bas.'], ['Bu kişiye ne satmıştım?', 'Kişiler sayfasında adına bas.'], ['Birine hesabını nasıl gösteririm?', 'Kişinin kartında "Hesap dökümü" düğmesine bas, sonra yazdır ya da PDF yap.'], ['Yanlış yazdım, ne yapayım?', 'Tabloda işlemin adına bas, düzelt ya da sil.'], ['Bu programdan önce de borç vardı.', 'Kişinin kartını aç, "Defterden önce kalan borç" alanına yaz.'], ['Malı satmadım, işte harcadım.', `Üstteki "${sektor().kullanim}" düğmesine bas. Eldeki miktar azalır, kimsenin borcu değişmez.`], ['Aynı faturayı iki kez yüklersem?', 'Program fatura numarasına ve faturayı kesene bakar, aynı faturayı ikinci kez kaydetmez.'], ['Malı geri verdim ya da geri aldım.', 'Satıcıya geri verdiğini "Mal sattım", müşteriden geri aldığını "Mal aldım" ile yaz.']];
+    const s = [['Kime ne kadar borcum var?', 'Özet sayfasında, "Benim borçlu olduklarım" altında.'], ['Bunu kimden kaça almıştım?', 'Mallarım sayfasında malın adına bas.'], ['Bu kişiye ne satmıştım?', 'Kişiler sayfasında adına bas.'], ['Birine hesabını nasıl gösteririm?', 'Kişinin kartında "Hesap dökümü" düğmesine bas, sonra yazdır ya da PDF yap.'], ['İkinci bir şirketim var.', 'Hesabım sayfasında "Şirket ekle" düğmesine bas. Kayıtları ayrı durur, aynı sayfadan istediğin an geçersin.'], ['Yanlış yazdım, ne yapayım?', 'Tabloda işlemin adına bas, düzelt ya da sil.'], ['Bu programdan önce de borç vardı.', 'Kişinin kartını aç, "Defterden önce kalan borç" alanına yaz.'], ['Malı satmadım, işte harcadım.', `Üstteki "${sektor().kullanim}" düğmesine bas. Eldeki miktar azalır, kimsenin borcu değişmez.`], ['Aynı faturayı iki kez yüklersem?', 'Program fatura numarasına ve faturayı kesene bakar, aynı faturayı ikinci kez kaydetmez.'], ['Malı geri verdim ya da geri aldım.', 'Satıcıya geri verdiğini "Mal sattım", müşteriden geri aldığını "Mal aldım" ile yaz.']];
     return `<div class="bas"><h2>Nasıl kullanılır</h2></div><p>Her işlem için üstteki dört düğmeden birine bas ya da klavyeden F1, F2, F3, F4 tuşlarını kullan. Borcu, kalanı ve eldeki malı program hesaplar.</p>
       <div class="iki">${m.map(([b, y]) => kutu(b, `<p>${y}</p>`)).join('')}</div>
       ${kutu('Fatura yükle', '<div class="ic"><p>İnternetten indirdiğin e-Arşiv ya da e-Fatura PDF\'ini "Fatura yükle" sayfasına bırak. Faturayı sen kestiysen satış, sana kesildiyse alış olarak yazılır. Mallar birimiyle birlikte eldeki mala eklenir ya da düşülür.</p><p>Fatura borcu gösterir, parasının ödenip ödenmediğini göstermez. Ödendiyse "Parası ödendi" kutusunu işaretle.</p></div>')}
@@ -504,6 +522,8 @@ function faturaDurum(g) {
   if (gelen.slice(0, gelen.indexOf(g)).some(x => !x.f.hata && ayniFatura({fatura: faturaKimlik(x.f)}, {fatura: faturaKimlik(f)}))) return {ad: 'tekrar', yon, neden: []};
   if (!yon) {
     if (ben[0]) return {ad: 'okunamadi', neden: ['Faturanın iki tarafı da senin firman görünüyor.']};
+    const baska = hesap.sirketler.find(x => x.id !== SIRKET && x.firmalar.some(y => y.vkn === f.kesen.vkn || y.vkn === f.alan.vkn));
+    if (baska) return {ad: 'baska', baska, neden: [`Bu fatura "${baska.ad}" şirketinin görünüyor. Kaydetmek için o şirkete geç.`]};
     return f.kesen.vkn && f.alan.vkn ? {ad: 'soru', neden: []} : {ad: 'okunamadi', neden: [...f.uyari, 'Alış mı satış mı olduğu anlaşılamadı, elle yaz.']};
   }
   const neden = [...f.uyari, ...f.satirlar.map(s => faturaMal(s).sorun).filter(Boolean)];
@@ -550,6 +570,23 @@ async function faturaKaydet() {
 const ayarYaz = async x => { try { await yazdir({koy: [['ayarlar', {...ayar(), ...x}]]}); ciz(); } catch (e) { tost(kayitHata(e)); } };
 const firmaEkle = (vkn, ad) => ayarYaz({firmalar: [...ayar().firmalar.filter(f => f.vkn !== vkn), {vkn, ad}]});
 $('faturaDosya').addEventListener('change', e => { faturaYukle(e.target.files); e.target.value = ''; });
+/* Şirket değişince ekran ve arama baştan başlar, eski şirketin hiçbir kaydı ekranda kalmaz */
+async function sirketeGec(id) {
+  $('tost').hidden = true; clearTimeout(tostSure);
+  gelen = gelen.filter(g => faturaDurum(g).baska?.id === id);   // geçilen şirketin okunmuş faturaları kaybolmasın
+  SIRKET = id; durum = 'yukleniyor'; for (const t of TABLO) veri[t] = new Map();
+  Object.assign(suz, {kisi: '', kisiTur: '', mal: '', h: '', tur: '', bas: '', son: '', dBas: '', dSon: '', adet: 200});
+  sessionStorage.setItem('sirket', id); yer = gelen.length ? 'faturalar' : 'ozet'; history.replaceState(null, '', '#' + yer); ciz();
+  await yenile(); if (durum === 'hazir') tost(`Açık şirket: ${sirketim().ad}`);
+}
+async function hesapIste(x, gec) {
+  if (okunuyor) return tost('Faturalar okunurken şirket değiştirilemez, bitmesini bekle.');
+  try {
+    const y = await fetch('/api/hesap', {method: 'POST', headers: {...basliklar(), 'Content-Type': 'application/json'}, body: JSON.stringify(x)}), c = await y.json();
+    if (!y.ok) throw new SunucuHatasi(c.hata);
+    if (gec) await sirketeGec(c.acik); else { await yenile(); tost('Kaydedildi.'); }
+  } catch (e) { tost(kayitHata(e)); }
+}
 const dosyaMi = e => [...e.dataTransfer?.types || []].includes('Files');
 addEventListener('dragover', e => { if (dosyaMi(e)) { e.preventDefault(); document.body.classList.add('surukle'); } });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('surukle'); });
@@ -723,10 +760,10 @@ P.addEventListener('submit', async e => {
 });
 
 let tostSure;
-function tost(m, geri) {
+function tost(m, geri, sure = 3500) {
   const t = $('tost'); clearTimeout(tostSure); t.textContent = ''; t.append(Object.assign(document.createElement('span'), {textContent: m}));
   if (geri) { const b = Object.assign(document.createElement('button'), {textContent: 'Geri al'}); b.onclick = async () => { t.hidden = true; try { await geri(); ciz(); } catch (e) { tost(kayitHata(e)); } }; t.append(b); }
-  t.hidden = false; tostSure = setTimeout(() => t.hidden = true, geri ? 10000 : 3500);
+  t.hidden = false; tostSure = setTimeout(() => t.hidden = true, geri ? 10000 : sure);
 }
 
 /* ---------- Dosyalar ---------- */
@@ -756,6 +793,7 @@ function hareketCsv(l, kisiAcilis) {
 function yedekOku(metin) {
   const h = JSON.parse(metin), s = {}, id = x => /^[A-Za-z0-9]{6,60}$/.test(x), n = x => typeof x === 'number' && Number.isFinite(x);
   for (const t of TABLO) { if (t === 'ayarlar' && !h[t]) { s[t] = []; continue; } if (!Array.isArray(h[t]) || !h[t].every(x => x && id(x.id))) throw 0; s[t] = h[t]; }
+  s.sirket = h.sirket;
   const cid = new Set([...veri.cariler.keys(), ...s.cariler.map(x => x.id)]), sid = new Set([...veri.stoklar.keys(), ...s.stoklar.map(x => x.id)]);
   if (![...s.cariler, ...s.stoklar].every(x => typeof x.ad === 'string' && typeof x.kod === 'string' && n(x.acilis || 0))) throw 0;
   if (!s.islemler.every(i => TUR[i.tur] && /^\d{4}-\d\d-\d\d$/.test(i.tarih) && (i.tur === 'kullanim' || cid.has(i.cariId)) && n(i.kdv || 0) && n(i.stopaj || 0) && n(i.odenen || 0) && n(i.kdvTutar || 0) && n(i.odenecek || 0) && (i.tur in {verdim: 1, aldim: 1} ? n(i.tutar) : Array.isArray(i.satirlar) && i.satirlar.every(x => sid.has(x.stokId) && n(x.miktar) && n(x.fiyat))))) throw 0;
@@ -765,6 +803,8 @@ document.addEventListener('change', async e => {
   if (e.target.id !== 'yedekDosya' || !e.target.files[0]) return;
   const d = e.target.files[0]; let h;
   try { h = yedekOku(await d.text()); } catch { return tost('Bu dosya bir Cari defter yedeği değil ya da bozuk.'); }
+  e.target.value = '';
+  if (h.sirket && h.sirket.id !== SIRKET && (veri.cariler.size || veri.islemler.size)) return tost(`Bu yedek "${h.sirket.ad}" şirketinin. Kayıtlar karışmasın diye yüklenmedi. O şirkete geç ya da boş bir şirket aç.`, null, 9000);
   try { tost('Yükleniyor…'); await yazdir(hepsiniKoy(h)); ciz(); tost(`${h.cariler.length} kişi, ${h.stoklar.length} mal ve ${h.islemler.length} işlem yüklendi.`); } catch (x) { tost(kayitHata(x)); }
 });
 
@@ -785,6 +825,11 @@ const IS = {
   yazdir: () => print(),
   dokumSec: () => git(yer.startsWith('kisi-') ? 'dokum-' + yer.slice(5) : 'dokum'),
   yedekSec: () => $('yedekDosya').click(),
+  gec: id => hesapIste({is: 'gec', id}, true),
+  sirketEkle: () => hesapIste({is: 'sirketEkle', hesap: hesabim().id, ad: $('h-yeniSirket').value}, true),
+  hesapEkle: () => hesapIste({is: 'hesapEkle', ad: $('h-yeniHesap').value, sirket: $('h-yeniHesapSirket').value}, true),
+  sirketSil: id => hesapIste({is: 'sirketSil', id}),
+  async adlariKaydet() { const h = $('h-hesap').value, f = $('h-sirket').value; await hesapIste({is: 'hesapAd', id: hesabim().id, ad: h}); await hesapIste({is: 'sirketAd', id: SIRKET, ad: f}); },
   belgeKaydet: async () => { await ayarYaz({belge: {unvan: $('b-unvan').value.trim(), adres: $('b-adres').value.trim(), tel: $('b-tel').value.trim()}}); tost('Kaydedildi.'); },
   faturaSec: () => { git('faturalar'); $('faturaDosya').click(); },
   faturaKaydet, benimFirmam: vkn => { const f = gelen.map(g => g.f).flatMap(f => f.hata ? [] : [f.kesen, f.alan]).find(t => t.vkn === vkn); firmaEkle(vkn, f?.ad || ''); },
@@ -811,7 +856,7 @@ const IS = {
       ciz(); tost('Örnekler silindi.');
     } catch (e) { tost(kayitHata(e)); }
   },
-  yedekAl: () => dosyaVer(`cari-defter-yedek-${bugun()}.json`, JSON.stringify({surum: 1, ...Object.fromEntries(TABLO.map(t => [t, [...veri[t].values()]]))}), 'application/json'),
+  yedekAl: () => dosyaVer(`${temizAd(sirketim().ad)}-yedek-${bugun()}.json`, JSON.stringify({surum: 1, sirket: {id: SIRKET, ad: sirketim().ad}, ...Object.fromEntries(TABLO.map(t => [t, [...veri[t].values()]]))}), 'application/json'),
   excel: () => dosyaVer(`hareketler-${bugun()}.csv`, hareketCsv(islemler()), 'text/csv'),
   excelStok: () => dosyaVer(`stok-${bugun()}.csv`, csv([['Kod', 'Mal', 'Elde kalan', 'Birim', 'Son alış (KDV hariç)', 'Son satış (KDV hariç)'], ...[...hesapla().mal.values()].map(x => [x.m.kod, x.m.ad, x.m.takip === false ? '' : x.kalan, x.m.birim, x.alisFiyat == null ? '' : kurusla(x.alisFiyat) / 100, x.satisFiyat == null ? '' : kurusla(x.satisFiyat) / 100])]), 'text/csv'),
   ekstre: id => dosyaVer(`${temizAd(cariAd(id))}-${bugun()}.csv`, hareketCsv(...dokumListe(id)), 'text/csv')
@@ -866,7 +911,7 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLower
 
 /* ---------- Açılış ---------- */
 async function yenile() {
-  try { await yukle(); } catch { if (durum !== 'hazir') durum = 'kapali'; uyari = 'Program kapanmış. Bu pencereyi kapat ve programı yeniden aç.'; }
+  try { await yukle(); } catch (e) { if (durum !== 'hazir') durum = 'kapali'; uyari = e instanceof SunucuHatasi && e.message || 'Program kapanmış. Bu pencereyi kapat ve programı yeniden aç.'; }
   ciz();
 }
 yer = location.hash.slice(1) || 'ozet';
