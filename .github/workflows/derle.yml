@@ -1,0 +1,57 @@
+name: Test et ve derle
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testler
+        run: python test_cari_defter.py
+        env:
+          PYTHONUTF8: "1"
+      - name: CariDefter.exe
+        run: .\derle.bat
+      - name: Programın açıldığını dene
+        shell: pwsh
+        run: |
+          $klasor = Join-Path $env:RUNNER_TEMP "deneme"
+          $program = Start-Process dist\CariDefter.exe -ArgumentList "--penceresiz", "--klasor", $klasor, "--yedek", $klasor -PassThru
+          $adres = Join-Path $klasor "acik.txt"
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $adres); $i++) { Start-Sleep -Milliseconds 500 }
+          $yanit = Invoke-WebRequest (Get-Content $adres -Raw) -UseBasicParsing
+          if ($yanit.StatusCode -ne 200 -or $yanit.Content -notmatch "Cari defter") { throw "Program ekranı açılmadı." }
+          Stop-Process -Id $program.Id -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CariDefter
+          path: dist/CariDefter.exe
+          if-no-files-found: error
+
+  # "v1.0.0" gibi bir etiket eklenince .exe Releases sayfasına konur.
+  yayinla:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CariDefter
+      - name: Releases sayfasına ekle
+        run: gh release create "$GITHUB_REF_NAME" CariDefter.exe --verify-tag --title "Cari Hesap $GITHUB_REF_NAME" --notes "Windows 10 ve 11 için. CariDefter.exe dosyasını indir ve çift tıkla, kurulum gerekmez."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

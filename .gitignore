@@ -1,0 +1,13 @@
+# Kişisel kayıtlar
+*.db
+*.db-journal
+cari-defter-yedek-*.json
+*.csv
+acik.txt
+
+# Python ve derleme çıktıları
+__pycache__/
+.venv/
+build/
+dist/
+*.spec
