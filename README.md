@@ -19,7 +19,7 @@ Kime mal sattığını, kimden mal aldığını, kime para verdiğini ve kimin k
 - **Hesabım:** Birden çok hesap ve şirket açılabilir. Her şirketin kişileri, malları ve borçları ayrı dosyada durur. Hesaplarda şifre yoktur.
 - **Hızlı arama (Ctrl+K):** Kişi, mal ve fatura numarası tek kutudan bulunur.
 - **Fiyat geçmişi:** Bir malın kimden kaça alındığı, kime kaça satıldığı ve fiyatın nasıl değiştiği görünür.
-- **KDV ve stopaj:** Fiyat KDV hariç ya da dahil yazılabilir. Stopaj isteğe bağlıdır ve KDV hariç tutardan hesaplanır.
+- **KDV ve stopaj:** Alış ve satışta fiyatı KDV hariç mi dahil mi yazacağını seçersin, son seçim hatırlanır. Listelerdeki fiyatların KDV hariç mi dahil mi görüneceği de seçilir. Stopaj isteğe bağlıdır ve KDV hariç tutardan hesaplanır.
 - **Excel ve yedek:** İşlemler, mallar ve kişi dökümü Excel'de açılan CSV dosyasına aktarılır. Her gün kendiliğinden yedek alınır.
 
 ![Fatura yükleme](docs/fatura.png)
