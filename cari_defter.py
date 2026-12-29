@@ -2,7 +2,7 @@
 
 Kayıtlar bu bilgisayarda bir SQLite dosyasında durur. Program yalnızca bu
 bilgisayara açık küçük bir sunucu başlatır ve ekranını kendi penceresinde açar.
-Pencere kapanınca program da kapanır. Python'un kendi kütüphaneleri yeterlidir.
+Pencere kapanınca program da kapanır. Faturaları fatura_oku.py okur.
 """
 import argparse
 import ctypes
@@ -25,7 +25,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-TABLOLAR = ("cariler", "stoklar", "islemler")
+from fatura_oku import dosya_oku
+
+TABLOLAR = ("cariler", "stoklar", "islemler", "ayarlar")
 MAL_ISLEMLERI = ("alis", "satis", "kullanim")
 PARA_ISLEMLERI = ("verdim", "aldim")
 YEDEK_SAYISI = 30
@@ -68,6 +70,13 @@ def denetle(tablo, kayit):
     _gerekli(tablo in TABLOLAR, "Bilinmeyen tablo.")
     _gerekli(isinstance(kayit, dict), "Kayıt okunamadı.")
     _gerekli(re.fullmatch(r"[A-Za-z0-9]{6,60}", str(kayit.get("id", ""))), "Kayıt numarası geçersiz.")
+    if tablo == "ayarlar":
+        firmalar = kayit.get("firmalar", [])
+        _gerekli(
+            isinstance(firmalar, list) and all(isinstance(f, dict) and re.fullmatch(r"\d{10,11}", str(f.get("vkn"))) for f in firmalar),
+            "Vergi numarası 10, TC kimlik numarası 11 rakam olmalı.",
+        )
+        return
     if tablo != "islemler":
         for alan in ("ad", "kod"):
             _gerekli(isinstance(kayit.get(alan), str), "Ad ya da kod eksik.")
@@ -90,9 +99,24 @@ def denetle(tablo, kayit):
         _gerekli(isinstance(satir, dict), "Mal satırı okunamadı.")
         _gerekli(_sayi(satir.get("miktar")) and satir["miktar"] > 0, "Miktar sıfırdan büyük olmalı.")
         _gerekli(_sayi(satir.get("fiyat")) and satir["fiyat"] >= 0, "Fiyat geçersiz.")
-    for alan in ("kdv", "odenen"):
-        _gerekli(_sayi(kayit.get(alan, 0)) and kayit.get(alan, 0) >= 0, "KDV ya da ödenen para geçersiz.")
+    fatura = kayit.get("fatura") or {}
+    _gerekli(isinstance(fatura, dict) and all(isinstance(d, str) for d in fatura.values()), "Fatura bilgisi okunamadı.")
+    for alan in ("kdv", "odenen", "kdvTutar", "odenecek", "tevkifat"):
+        _gerekli(_sayi(kayit.get(alan, 0)) and kayit.get(alan, 0) >= 0, "KDV ya da para tutarı geçersiz.")
+    _gerekli(kayit.get("tevkifat", 0) <= kayit.get("kdvTutar", 0), "KDV tevkifatı, KDV tutarından büyük olamaz.")
     _gerekli(_sayi(kayit.get("stopaj", 0)) and 0 <= kayit.get("stopaj", 0) <= 100, "Stopaj oranı 0 ile 100 arasında olmalı.")
+
+
+def ayni_fatura(a, b):
+    """Numara tek başına yetmez: iki ayrı satıcı aynı numarayı kullanabilir. Kesen de aynı olmalı."""
+    f, g = a.get("fatura") or {}, b.get("fatura") or {}
+    if f.get("ettn") and f["ettn"] == g.get("ettn"):
+        return True
+    if not f.get("no") or f["no"].upper() != g.get("no", "").upper():
+        return False
+    if f.get("kesen") and g.get("kesen"):
+        return f["kesen"] == g["kesen"]
+    return a["tur"] == b["tur"] and (a["tur"] == "satis" or a.get("cariId") == b.get("cariId"))
 
 
 # ---------- Veritabanı ----------
@@ -104,37 +128,42 @@ class Defter:
         self.kilit = threading.RLock()
         self.db = sqlite3.connect(self.dosya, check_same_thread=False)
         self.db.execute("PRAGMA synchronous=FULL")
-        self.db.execute(
-            "CREATE TABLE IF NOT EXISTS kayit ("
-            "tablo TEXT NOT NULL, id TEXT NOT NULL, veri TEXT NOT NULL, PRIMARY KEY (tablo, id))"
-        )
+        # Ayarlar ayrı durur ki programın eski sürümü de bu dosyayı açabilsin
+        for ad in ("kayit", "ayar"):
+            self.db.execute(
+                f"CREATE TABLE IF NOT EXISTS {ad} ("
+                "tablo TEXT NOT NULL, id TEXT NOT NULL, veri TEXT NOT NULL, PRIMARY KEY (tablo, id))"
+            )
         self.db.commit()
 
     def hepsi(self):
         sonuc = {tablo: [] for tablo in TABLOLAR}
         with self.kilit:
-            for tablo, veri in self.db.execute("SELECT tablo, veri FROM kayit ORDER BY rowid"):
-                sonuc[tablo].append(json.loads(veri))
+            for ad in ("kayit", "ayar"):
+                for tablo, veri in self.db.execute(f"SELECT tablo, veri FROM {ad} ORDER BY rowid"):
+                    sonuc[tablo].append(json.loads(veri))
         return sonuc
 
     def yaz(self, koy=(), sil=()):
         """Bütün değişiklikleri birlikte yazar; biri bile geçersizse hiçbirini yazmaz."""
         for tablo, kayit in koy:
             denetle(tablo, kayit)
+        yer = lambda tablo: "ayar" if tablo == "ayarlar" else "kayit"
         with self.kilit, self.db:
             for tablo, kimlik in sil:
                 _gerekli(tablo in TABLOLAR, "Bilinmeyen tablo.")
-                self.db.execute("DELETE FROM kayit WHERE tablo=? AND id=?", (tablo, kimlik))
+                self.db.execute(f"DELETE FROM {yer(tablo)} WHERE tablo=? AND id=?", (tablo, kimlik))
             for tablo, kayit in koy:
                 self.db.execute(
-                    "INSERT INTO kayit VALUES (?,?,?) "
+                    f"INSERT INTO {yer(tablo)} VALUES (?,?,?) "
                     "ON CONFLICT (tablo, id) DO UPDATE SET veri=excluded.veri",
                     (tablo, kayit["id"], json.dumps(kayit, ensure_ascii=False)),
                 )
             self._baglari_denetle()
 
     def _baglari_denetle(self):
-        """İşlemlerin gösterdiği kişi ve mallar defterde bulunmalı."""
+        """İşlemlerin gösterdiği kişi ve mallar defterde bulunmalı, bir fatura iki kez yazılmamalı."""
+        faturalar = {}
         kimlikler = {tablo: set() for tablo in TABLOLAR}
         for tablo, kimlik in self.db.execute("SELECT tablo, id FROM kayit"):
             kimlikler[tablo].add(kimlik)
@@ -148,8 +177,24 @@ class Defter:
                 all(s.get("stokId") in kimlikler["stoklar"] for s in islem.get("satirlar", [])),
                 "İşlemleri olan mal silinemez.",
             )
+            fatura = islem.get("fatura") or {}
+            for anahtar in {fatura.get("no", "").upper(), fatura.get("ettn", "")} - {""}:
+                ayni = faturalar.setdefault(anahtar, [])
+                _gerekli(not any(ayni_fatura(islem, x) for x in ayni), f"{fatura.get('no')} numaralı fatura zaten kayıtlı.")
+                ayni.append(islem)
 
-    def yedekle(self, klasor):
+    def sayilar(self):
+        """Şirket listesinde gösterilen kişi ve işlem sayısı."""
+        with self.kilit:
+            sayi = dict(self.db.execute("SELECT tablo, COUNT(*) FROM kayit GROUP BY tablo"))
+        return {tablo: sayi.get(tablo, 0) for tablo in ("cariler", "stoklar", "islemler")}
+
+    def ayar(self):
+        with self.kilit:
+            satir = self.db.execute("SELECT veri FROM ayar WHERE tablo='ayarlar'").fetchone()
+        return json.loads(satir[0]) if satir else {}
+
+    def yedekle(self, klasor, sirket=None):
         """Günde bir yedek dosyası yazar, son 30 yedeği tutar."""
         veri = self.hepsi()
         if not any(veri.values()):
@@ -158,7 +203,7 @@ class Defter:
         klasor.mkdir(parents=True, exist_ok=True)
         hedef = klasor / f"cari-defter-yedek-{date.today().isoformat()}.json"
         gecici = hedef.with_suffix(".yaziliyor")
-        gecici.write_text(json.dumps({"surum": 1, **veri}, ensure_ascii=False), encoding="utf-8")
+        gecici.write_text(json.dumps({"surum": 1, "sirket": sirket, **veri}, ensure_ascii=False), encoding="utf-8")
         gecici.replace(hedef)
         for eski in sorted(klasor.glob("cari-defter-yedek-????-??-??.json"))[:-YEDEK_SAYISI]:
             eski.unlink()
@@ -169,15 +214,166 @@ class Defter:
             self.db.close()
 
 
+# ---------- Hesaplar ve şirketler ----------
+
+ILK = "ilk"
+
+
+def _ad(deger):
+    _gerekli(isinstance(deger, str) and deger.strip(), "Bir ad yaz.")
+    return re.sub(r"\s+", " ", deger).strip()[:120]
+
+
+class Hesaplar:
+    """Bilgisayardaki hesaplar ve her hesabın şirketleri. Her şirketin kayıtları ayrı dosyadadır.
+
+    İlk şirket, programın eski sürümlerinin de kullandığı cari-defter.db dosyasıdır.
+    """
+
+    def __init__(self, klasor, yedek):
+        self.klasor, self.yedek = Path(klasor), Path(yedek)
+        self.klasor.mkdir(parents=True, exist_ok=True)
+        self.dosya = self.klasor / "hesaplar.json"
+        self.kilit = threading.RLock()
+        self.acik = {}
+        try:
+            self.liste = json.loads(self.dosya.read_text(encoding="utf-8"))
+            self._sirket(self.liste["acik"])
+            for s in self.liste["sirketler"]:
+                _gerekli(isinstance(s["ad"], str) and self._hesap(s["hesap"]) and Path(s["yer"]).name == s["yer"], "")
+        except (OSError, ValueError, KeyError, TypeError):
+            if self.dosya.exists():
+                self.dosya.replace(self.dosya.with_suffix(".bozuk"))
+            self._bastan_kur()
+
+    def _bastan_kur(self):
+        """İlk açılışta ya da liste bozulduğunda, duran kayıt dosyalarından listeyi yeniden kurar."""
+        self.liste = {"hesaplar": [{"id": "hesap1", "ad": "Hesabım"}], "acik": ILK,
+                      "sirketler": [{"id": ILK, "hesap": "hesap1", "ad": "", "yer": ""}]}
+        for dosya in sorted((self.klasor / "sirketler").glob("*.db")):
+            self.liste["sirketler"].append({"id": secrets.token_hex(6), "hesap": "hesap1", "ad": dosya.stem, "yer": dosya.stem})
+        ayar = self.defter(ILK).ayar()
+        firma = (ayar.get("firmalar") or [{}])[0].get("ad")
+        self.liste["sirketler"][0]["ad"] = (ayar.get("belge") or {}).get("unvan") or firma or "İlk şirketim"
+        self._kaydet()
+
+    def _kaydet(self):
+        gecici = self.dosya.with_suffix(".yaziliyor")
+        gecici.write_text(json.dumps(self.liste, ensure_ascii=False, indent=1), encoding="utf-8")
+        gecici.replace(self.dosya)
+
+    def _bul(self, tur, kimlik):
+        bulunan = next((x for x in self.liste[tur] if x["id"] == kimlik), None)
+        _gerekli(bulunan, "Hesap ya da şirket bulunamadı.")
+        return bulunan
+
+    def _hesap(self, kimlik):
+        return self._bul("hesaplar", kimlik)
+
+    def _sirket(self, kimlik):
+        return self._bul("sirketler", kimlik)
+
+    def defter(self, kimlik):
+        with self.kilit:
+            sirket = self._sirket(kimlik)
+            if kimlik not in self.acik:
+                self.acik[kimlik] = Defter(self.klasor / "sirketler" / f"{sirket['yer']}.db" if sirket["yer"] else self.klasor / "cari-defter.db")
+            return self.acik[kimlik]
+
+    def yedek_yeri(self, kimlik):
+        yer = self._sirket(kimlik)["yer"]
+        return self.yedek / yer if yer else self.yedek
+
+    def ozet(self):
+        """Hesabım sayfasının gösterdiği liste."""
+        with self.kilit:
+            sirketler = []
+            for s in self.liste["sirketler"]:
+                try:
+                    d = self.defter(s["id"])
+                    sirketler.append({**s, **d.sayilar(), "firmalar": d.ayar().get("firmalar", [])})
+                except sqlite3.DatabaseError:  # bozuk bir şirket dosyası diğerlerine geçişi engellemesin
+                    sirketler.append({**s, "bozuk": True, "firmalar": []})
+            return {"hesaplar": self.liste["hesaplar"], "sirketler": sirketler, "acik": self.liste["acik"]}
+
+    def _sirket_ekle(self, hesap, ad):
+        self._hesap(hesap)
+        ad = _ad(ad)
+        _gerekli(not any(s["hesap"] == hesap and s["ad"].casefold() == ad.casefold() for s in self.liste["sirketler"]), "Bu adla bir şirketin zaten var.")
+        kimlik = secrets.token_hex(6)
+        yer = f"{re.sub(r'[^0-9A-Za-zÇĞİÖŞÜçğıöşü ]+', ' ', ad).strip()[:40].strip() or 'Sirket'} {kimlik[:4]}"
+        yeni = {"id": kimlik, "hesap": hesap, "ad": ad, "yer": yer}
+        self.liste["sirketler"].append(yeni)
+        self.defter(kimlik)
+        return kimlik
+
+    def degistir(self, istek):
+        """Hesabım sayfasındaki tek bir değişikliği yapar, geçilecek şirketi verir."""
+        with self.kilit:
+            onceki = json.dumps(self.liste)
+            try:
+                sonuc = self._degistir(istek.get("is"), istek)
+                self._kaydet()
+                return sonuc
+            except BaseException:
+                self.liste = json.loads(onceki)
+                raise
+
+    def _degistir(self, yapilacak, istek):
+        if yapilacak == "sirketEkle":
+            self.liste["acik"] = self._sirket_ekle(istek.get("hesap"), istek.get("ad"))
+        elif yapilacak == "hesapEkle":
+            ad = _ad(istek.get("ad"))
+            _gerekli(not any(h["ad"].casefold() == ad.casefold() for h in self.liste["hesaplar"]), "Bu adla bir hesap zaten var.")
+            hesap = secrets.token_hex(6)
+            self.liste["hesaplar"].append({"id": hesap, "ad": ad})
+            self.liste["acik"] = self._sirket_ekle(hesap, istek.get("sirket"))
+        elif yapilacak == "gec":
+            self.liste["acik"] = self._sirket(istek.get("id"))["id"]
+        elif yapilacak in ("hesapAd", "sirketAd"):
+            kayit = (self._hesap if yapilacak == "hesapAd" else self._sirket)(istek.get("id"))
+            kayit["ad"] = _ad(istek.get("ad"))
+        elif yapilacak == "sirketSil":
+            self._bos_sirketi_sil(istek.get("id"))
+        else:
+            raise GecersizKayit("Bilinmeyen işlem.")
+        return self.liste["acik"]
+
+    def _bos_sirketi_sil(self, kimlik):
+        """Yalnızca içi boş şirket silinir, kayıtlı bir defter buradan yok edilemez."""
+        sirket = self._sirket(kimlik)
+        _gerekli(sirket["yer"], "İlk şirket silinemez.")
+        _gerekli(kimlik != self.liste["acik"], "Açık olan şirket silinemez. Önce başka şirkete geç.")
+        defter = self.defter(kimlik)
+        _gerekli(not any(defter.sayilar().values()), "Bu şirketin kayıtları var, silinemez.")
+        self.liste["sirketler"].remove(sirket)
+        if not any(s["hesap"] == sirket["hesap"] for s in self.liste["sirketler"]):
+            self.liste["hesaplar"].remove(self._hesap(sirket["hesap"]))
+        self.acik.pop(kimlik).close()
+        defter.dosya.unlink(missing_ok=True)
+
+    def yedekle(self):
+        for s in list(self.liste["sirketler"]):
+            try:
+                self.defter(s["id"]).yedekle(self.yedek_yeri(s["id"]), {"id": s["id"], "ad": s["ad"]})
+            except (OSError, sqlite3.DatabaseError):
+                pass  # yedek klasörüne yazılamaması programı durdurmamalı
+
+    def close(self):
+        with self.kilit:
+            for defter in self.acik.values():
+                defter.close()
+            self.acik.clear()
+
+
 # ---------- Sunucu ----------
 
 class Sunucu(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, defter, yedek_yeri, port=0):
+    def __init__(self, hesaplar, port=0):
         super().__init__(("127.0.0.1", port), Istek)
-        self.defter = defter
-        self.yedek_yeri = str(yedek_yeri)
+        self.hesaplar = hesaplar
         self.anahtar = secrets.token_urlsafe(24)
         self.surum = 0  # her yazmada artar, açık pencereler bununla yenilenir
         self.pencere = 0
@@ -221,6 +417,10 @@ class Istek(BaseHTTPRequestHandler):
         dogru_adres = self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
         return dogru_adres and secrets.compare_digest(verilen.encode(), self.server.anahtar.encode())
 
+    def _sirket(self):
+        """Her pencere kendi şirketini söyler; biri şirket değiştirince diğeri yanlış deftere yazmaz."""
+        return self.headers.get("X-Sirket") or self.server.hesaplar.liste["acik"]
+
     def do_GET(self):
         url = urlsplit(self.path)
         if not self._izinli(parse_qs(url.query)):
@@ -228,7 +428,15 @@ class Istek(BaseHTTPRequestHandler):
         if url.path == "/":
             return self._yanit(200, kaynak("arayuz.html").read_bytes(), "text/html; charset=utf-8")
         if url.path == "/api/hepsi":
-            return self._yanit(200, {**self.server.defter.hepsi(), "yedekYeri": self.server.yedek_yeri})
+            h = self.server.hesaplar
+            try:
+                return self._yanit(200, {**h.defter(self._sirket()).hepsi(), "yedekYeri": str(h.yedek_yeri(self._sirket()))})
+            except GecersizKayit as hata:
+                return self._yanit(404, {"hata": str(hata)})
+            except sqlite3.Error:
+                return self._yanit(500, {"hata": "Bu şirketin kayıt dosyası açılamadı."})
+        if url.path == "/api/hesap":
+            return self._yanit(200, self.server.hesaplar.ozet())
         if url.path == "/api/canli":
             return self._canli()
         return self._yanit(404, {"hata": "Bulunamadı."})
@@ -237,15 +445,21 @@ class Istek(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if not self._izinli({}):
             return self._yanit(403, {"hata": "Programı kendi simgesinden aç."})
-        if url.path != "/api/yaz":
+        if url.path == "/api/fatura":
+            return self._fatura(parse_qs(url.query).get("ad", ["fatura"])[0])
+        if url.path not in ("/api/yaz", "/api/hesap"):
             return self._yanit(404, {"hata": "Bulunamadı."})
         try:
             boy = int(self.headers.get("Content-Length", 0))
             _gerekli(0 < boy <= EN_BUYUK_ISTEK, "Gönderilen veri çok büyük.")
             istek = json.loads(self.rfile.read(boy))
+            if url.path == "/api/hesap":
+                acik = self.server.hesaplar.degistir(istek)
+                self.server.degisti()
+                return self._yanit(200, {"acik": acik})
             koy = [(tablo, kayit) for tablo, kayit in istek.get("koy", [])]
             sil = [(str(tablo), str(kimlik)) for tablo, kimlik in istek.get("sil", [])]
-            self.server.defter.yaz(koy, sil)
+            self.server.hesaplar.defter(self._sirket()).yaz(koy, sil)
         except GecersizKayit as hata:
             return self._yanit(400, {"hata": str(hata)})
         except (ValueError, TypeError, AttributeError):
@@ -254,6 +468,17 @@ class Istek(BaseHTTPRequestHandler):
             return self._yanit(500, {"hata": "Kayıt dosyasına yazılamadı. Diskte yer olduğunu kontrol et."})
         self.server.degisti()
         return self._yanit(200, {"tamam": True})
+
+    def _fatura(self, ad):
+        """Gönderilen dosyadaki faturaları okuyup verir, hiçbir şey kaydetmez."""
+        try:
+            boy = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            boy = 0
+        if not 0 < boy <= EN_BUYUK_ISTEK:
+            self.close_connection = True
+            return self._yanit(400, {"hata": "Dosya boş ya da çok büyük."})
+        return self._yanit(200, dosya_oku(ad, self.rfile.read(boy)))
 
     def _canli(self):
         """Pencere açık kaldıkça süren bağlantı. Kopunca pencerenin kapandığı anlaşılır."""
@@ -324,13 +549,6 @@ def uyar(mesaj):
         print(mesaj, file=sys.stderr)
 
 
-def yedek_dene(defter, klasor):
-    try:
-        defter.yedekle(klasor)
-    except OSError:
-        pass  # yedek klasörüne yazılamaması programı durdurmamalı
-
-
 def calistir(klasor, yedek, pencere=True):
     klasor.mkdir(parents=True, exist_ok=True)
     kilit_dosyasi = klasor / "acik.txt"
@@ -338,9 +556,10 @@ def calistir(klasor, yedek, pencere=True):
         if pencere:
             pencere_ac(adres)
         return
-    with closing(Defter(klasor / "cari-defter.db")) as defter:
-        yedek_dene(defter, yedek)
-        sunucu = Sunucu(defter, yedek)
+    with closing(Hesaplar(klasor, yedek)) as hesaplar:
+        hesaplar.defter(hesaplar.liste["acik"])  # açılamıyorsa kullanıcı hemen öğrensin
+        hesaplar.yedekle()
+        sunucu = Sunucu(hesaplar)
         kilit_dosyasi.write_text(sunucu.adres, encoding="utf-8")
         threading.Thread(target=sunucu.serve_forever, daemon=True).start()
         try:
@@ -357,7 +576,7 @@ def calistir(klasor, yedek, pencere=True):
             sunucu.shutdown()
             sunucu.server_close()
             kilit_dosyasi.unlink(missing_ok=True)
-            yedek_dene(defter, yedek)
+            hesaplar.yedekle()
 
 
 def main():
